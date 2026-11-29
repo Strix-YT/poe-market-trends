@@ -48,6 +48,16 @@ function upstreamError(req, res) {
   return json(req, { error: 'upstream', message: `Path of Exile returned ${res.status}.` }, 502);
 }
 
+// cluster jewel passives: GGG sends each cluster's generated nodes under jewel_data[slot].subgraph.nodes.
+// Keep only what the site needs to add up stats: {nodeId: [name, stats]}.
+function clusterNodes(jd) {
+  const out = {};
+  Object.values(jd || {}).forEach((j) => Object.entries((j && j.subgraph && j.subgraph.nodes) || {}).forEach(([id, n]) => {
+    if (n && Array.isArray(n.stats) && n.stats.length) out[id] = [n.name || '', n.stats];
+  }));
+  return out;
+}
+
 export default {
   async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -85,7 +95,8 @@ export default {
       const pas = await ggg('get-passive-skills', { accountName: account, character: name });
       const p = pas.status === 200 && pas.body ? pas.body : null;
       out = { character: items.body.character, items: items.body.items || [],
-        passives: p ? { hashes: p.hashes || [], hashes_ex: p.hashes_ex || [], items: p.items || [], character: p.character, ascendancy: p.ascendancy, alternate_ascendancy: p.alternate_ascendancy, mastery_effects: p.mastery_effects || {} } : null };
+        passives: p ? { hashes: p.hashes || [], hashes_ex: p.hashes_ex || [], items: p.items || [], character: p.character, ascendancy: p.ascendancy, alternate_ascendancy: p.alternate_ascendancy, mastery_effects: p.mastery_effects || {},
+          clusterNodes: clusterNodes(p.jewel_data) } : null };
     }
     const body = JSON.stringify(out), now = Date.now();
     ctx.waitUntil(cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${KEEP}`, 'X-Fetched-At': String(now) } })));

@@ -171,6 +171,11 @@ button.bav{border:1px solid transparent;cursor:pointer;padding:0;font-family:inh
 .skg .g{display:flex;justify-content:space-between;gap:8px}.skg .g.sup{color:var(--fg2);font-size:12px;padding-left:10px}
 .skg .g span{font-family:var(--mono);font-size:11px;color:var(--dim)}
 /* character page, laid out like poe.ninja */
+.cstats dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0 0;font-size:13px}
+.cstats dt{color:var(--muted)}.cstats dd{margin:0;font-family:var(--mono);text-align:right}
+.cstats dd small{color:var(--dim);font-size:11px;margin-left:6px}.cstats hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:3px 0;width:100%}
+.sopts{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 4px;font-size:12px;color:var(--fg2)}.sopt{display:inline-flex;align-items:center;gap:4px;cursor:pointer}.sopt input{accent-color:var(--accent);margin:0}
+.ccol{display:flex;flex-direction:column;gap:14px;min-width:0}
 .cpage{display:grid;grid-template-columns:auto minmax(260px,1fr) minmax(280px,360px);gap:14px;align-items:start}
 @media (max-width:1100px){.cpage{grid-template-columns:auto 1fr}.cpage .val{grid-column:1/-1}}
 @media (max-width:720px){.cpage{grid-template-columns:1fr}}
@@ -1464,17 +1469,198 @@ const PAGE_BUILD = '__BUILD__';
         k('In 7 days · Call', got.length ? wv(fut, rDiv7) : '—', got.length ? pct(ch7) + ' in Divine terms' : '', got.length ? cls(ch7) : '')),
       el('div', { class: 'vlist' }, ...vrows), el('p', { class: 'cap', style: 'margin-top:8px', text: `${all.filter((it) => rarity(it) === 'rare').length} rares not priced (every rare is different). ↗ opens the official trade search.` }), trackBtn);
     // ---- header
+    const noItemsPre = !items.length;
     const lgUrl = (ch.league || '').toLowerCase().replace(/\s+/g, '');
     const ninja = ch.league === (M && M.league) ? ext(`https://poe.ninja/poe1/builds/${lgUrl}/character/${encodeURIComponent(B.acct.replace('#', '-'))}/${encodeURIComponent(ch.name)}`, 'poe.ninja ↗') : null;
     const prof = ext(`https://www.pathofexile.com/account/view-profile/${encodeURIComponent(B.acct.replace('#', '-'))}/characters?characterName=${encodeURIComponent(ch.name)}`, 'PoE profile ↗');
-    const head = el('div', { class: 'chead' }, el('div', {}, el('h2', { text: ch.name }), el('div', { class: 'cls', text: `Level ${ch.level} ${ch.class} · ${ch.league} · ${B.acct}` }), B.staleNote ? el('div', { class: 'note', style: 'color:var(--accent)', text: B.staleNote }) : null), el('div', { class: 'acts' }, ninja, prof));
+    // Path of Building: the code is made in the background, then the link is switched on (opening it after an await would be popup-blocked)
+    const pobA = el('a', { class: 'dim', title: 'Preparing the Path of Building file…', 'aria-disabled': 'true', text: 'Path of Building ↗' });
+    if (!noItemsPre) pobCode(d).then((code) => { pobA.href = 'https://pob.cool/poe1#build=' + code; pobA.target = '_blank'; pobA.rel = 'noopener'; pobA.className = ''; pobA.removeAttribute('aria-disabled');
+      pobA.title = 'Open this character in Path of Building (pob.cool) for exact numbers'; }).catch(() => { pobA.title = 'Could not make the Path of Building file'; });
+    const head = el('div', { class: 'chead' }, el('div', {}, el('h2', { text: ch.name }), el('div', { class: 'cls', text: `Level ${ch.level} ${ch.class} · ${ch.league} · ${B.acct}` }), B.staleNote ? el('div', { class: 'note', style: 'color:var(--accent)', text: B.staleNote }) : null), el('div', { class: 'acts' }, pobA, ninja, prof));
     const treePanel = el('section', { class: 'panel' }, el('h3', { text: 'Passive tree' }), el('div', { class: 'empty', text: 'Loading the passive tree…' }));
+    const statsPanel = el('section', { class: 'panel cstats' }, el('h3', { text: 'Character stats' }), el('div', { class: 'cap', text: 'Working them out…' }));
+    renderStats(statsPanel, d);
     const noItems = !items.length;
     host.replaceChildren(head,
       noItems ? el('div', { class: 'empty', text: 'This character\'s gear is hidden. The player has turned off "Show characters\' items" in their privacy settings, or nothing is equipped.' })
-        : el('div', { class: 'cpage' }, gearPanel, skillsPanel, valPanel),
+        : el('div', { class: 'cpage' }, gearPanel, skillsPanel, el('div', { class: 'ccol val' }, statsPanel, valPanel)),
       treePanel);
     if (d.passives) renderTree(treePanel, d);
+  }
+
+  // ---- character stats: life, mana, ES, attributes and resistances added up from gear, jewels, the passive tree and cluster jewels,
+  // with switches for what the import can't know is active: auras, flasks, charges and "while …" conditions.
+  const CLASS_ATTR = [[20, 20, 20], [32, 14, 14], [14, 32, 14], [14, 14, 32], [23, 23, 14], [23, 14, 23], [14, 23, 23]];   // Scion, Marauder, Ranger, Witch, Duelist, Templar, Shadow
+  const ATTR = { Strength: 'str', Dexterity: 'dex', Intelligence: 'int' }, ELE = ['Fire', 'Cold', 'Lightning'], RES = ['Fire', 'Cold', 'Lightning', 'Chaos'], CHG = ['Endurance', 'Frenzy', 'Power'];
+  // switches shown above the stats; auras are on by default because socketed auras are almost always running
+  const STAT_OPTS = [['auras', 'Auras'], ['flasks', 'Flasks'], ['charges', 'Max charges'], ['lowLife', 'Low life'], ['fullLife', 'Full life'], ['fortified', 'Fortified'], ['onslaught', 'Onslaught'], ['focused', 'Focused']];
+  let SOPT = { auras: true }; try { SOPT = Object.assign(SOPT, JSON.parse(localStorage.getItem('em-statopts') || '{}')); } catch (e) {}
+  const COND = [[/ while on Low Life$/i, 'lowLife'], [/ while on Full Life$/i, 'fullLife'], [/ while (?:you have Fortify|Fortified)$/i, 'fortified'], [/ while you have Onslaught$/i, 'onslaught'],
+    [/ while Focus(?:s)?ed$/i, 'focused'], [/ during (?:any )?Flask Effect$/i, 'flasks'], [/ while (?:you are )?holding a Shield$/i, 'shield'], [/ while Dual Wielding$/i, 'dual'],
+    [/ while at maximum (?:Endurance|Frenzy|Power) Charges$/i, 'charges']];
+  function addStat(S, raw, armourPiece, mult) {
+    const t = cleanStat(raw).trim(), k = mult == null ? 1 : mult; let m;
+    const n = (x) => Math.floor(+x * k), sg = (v, w) => w === 'reduced' ? -v : v;
+    if ((m = t.match(/^([+-]?\d+) to maximum (Life|Mana|Energy Shield)$/))) { if (m[2] === 'Energy Shield' && armourPiece) return; S['flat' + m[2]] += n(m[1]); }
+    else if ((m = t.match(/^(\d+) additional Energy Shield$/))) S['flatEnergy Shield'] += n(m[1]);
+    else if ((m = t.match(/^(\d+)% (increased|reduced) maximum (Life|Mana|Energy Shield)$/))) S['inc' + m[3]] += sg(n(m[1]), m[2]);
+    else if ((m = t.match(/^(\d+)% (increased|reduced) Energy Shield$/))) { if (!armourPiece) S['incEnergy Shield'] += sg(n(m[1]), m[2]); }
+    else if ((m = t.match(/^([+-]?\d+) to (Strength|Dexterity|Intelligence)$/))) S[ATTR[m[2]]] += n(m[1]);
+    else if ((m = t.match(/^([+-]?\d+) to (Strength|Dexterity|Intelligence) and (Strength|Dexterity|Intelligence)$/))) { S[ATTR[m[2]]] += n(m[1]); S[ATTR[m[3]]] += n(m[1]); }
+    else if ((m = t.match(/^([+-]?\d+) to all Attributes$/))) ['str', 'dex', 'int'].forEach((a) => { S[a] += n(m[1]); });
+    else if ((m = t.match(/^(\d+)% (increased|reduced) (Strength|Dexterity|Intelligence|Attributes)$/))) (m[3] === 'Attributes' ? ['str', 'dex', 'int'] : [ATTR[m[3]]]).forEach((a) => { S['inc_' + a] += sg(n(m[1]), m[2]); });
+    else if ((m = t.match(/^([+-]?\d+)% to (Fire|Cold|Lightning|Chaos) Resistance$/))) S.res[m[2]] += n(m[1]);
+    else if ((m = t.match(/^([+-]?\d+)% to (Fire|Cold|Lightning|Chaos) and (Fire|Cold|Lightning|Chaos) Resistances$/))) { S.res[m[2]] += n(m[1]); S.res[m[3]] += n(m[1]); }
+    else if ((m = t.match(/^([+-]?\d+)% to all Elemental Resistances$/))) ELE.forEach((e) => { S.res[e] += n(m[1]); });
+    else if ((m = t.match(/^([+-]?\d+)% to all Resistances$/))) RES.forEach((e) => { S.res[e] += n(m[1]); });
+    else if ((m = t.match(/^([+-]?\d+)% to maximum (Fire|Cold|Lightning|Chaos) Resistance$/))) S.max[m[2]] += n(m[1]);
+    else if ((m = t.match(/^([+-]?\d+)% to all maximum Elemental Resistances$/))) ELE.forEach((e) => { S.max[e] += n(m[1]); });
+    else if ((m = t.match(/^([+-]?\d+)% to all maximum Resistances$/))) RES.forEach((e) => { S.max[e] += n(m[1]); });
+  }
+  function charStats(d, t, on) {
+    const S = { flatLife: 0, flatMana: 0, 'flatEnergy Shield': 0, incLife: 0, incMana: 0, 'incEnergy Shield': 0, str: 0, dex: 0, int: 0, inc_str: 0, inc_dex: 0, inc_int: 0, esGear: 0,
+      res: { Fire: 0, Cold: 0, Lightning: 0, Chaos: 0 }, max: { Fire: 0, Cold: 0, Lightning: 0, Chaos: 0 } };
+    const p = d.passives || {}, lvl = d.character.level || 1, seen = new Set(), auras = [];
+    const modsOf = (it, keys) => keys.flatMap((k) => (it[k] || []).map(modText)).flatMap((x) => x.split('\n')).map((x) => cleanStat(x).trim()).filter(Boolean);
+    const GEAR_MODS = ['implicitMods', 'explicitMods', 'craftedMods', 'enchantMods', 'fracturedMods', 'scourgeMods', 'crucibleMods'];
+    const isArmour = (it) => (it.properties || []).some((x) => /^(Energy Shield|Armour|Evasion Rating|Ward)$/.test(x.name));
+    // 1. collect every line with where it came from; flasks and auras are scaled once their effect bonuses are known
+    const L = [];   // {t, armour, kind: 'gear'|'flask'|'aura', inc, name}
+    const worn = (d.items || []).filter((it) => !/^(MainInventory|Flask|Weapon2|Offhand2)$/.test(it.inventoryId));
+    const gearItem = (it) => { S.esGear += +prop(it, 'Energy Shield') || 0; const a = isArmour(it); modsOf(it, GEAR_MODS).forEach((x) => L.push({ t: x, armour: a, kind: 'gear' })); };
+    worn.forEach((it) => { gearItem(it); (it.socketedItems || []).filter((g) => g.abyssJewel).forEach(gearItem);
+      // aura gems: the gem's own lines at its level ("You and nearby allies gain …"); an aura linked to Generosity doesn't affect you
+      const grp = (g) => ((it.sockets || [])[g.socket] || {}).group;
+      (it.socketedItems || []).filter((g) => !g.abyssJewel && !g.support).forEach((g) => {
+        const lines = modsOf(g, ['explicitMods']).filter((x) => /^You and nearby allies gain /i.test(x)).map((x) => x.replace(/^You and nearby allies gain /i, ''));
+        if (!lines.length) return;
+        const gen = (it.socketedItems || []).some((s) => s.support && grp(s) === grp(g) && /^Generosity/.test(s.typeLine || ''));
+        if (!gen) auras.push({ name: g.typeLine || g.baseType, lines }); }); });
+    (p.items || []).forEach(gearItem);
+    const flasks = (d.items || []).filter((it) => it.inventoryId === 'Flask');
+    flasks.forEach((it) => { const ex = modsOf(it, ['explicitMods', 'craftedMods', 'enchantMods']);
+      const inc = d3.sum(ex, (x) => { const m = x.match(/^(\d+)% (increased|reduced) Effect$/i); return m ? (m[2] === 'reduced' ? -m[1] : +m[1]) : 0; });
+      modsOf(it, ['utilityMods']).forEach((x) => L.push({ t: x, kind: 'flask', inc }));
+      ex.forEach((x) => { const m = x.match(/^(.*) during (?:Flask )?Effect$/i); if (m) L.push({ t: m[1], kind: 'flask', inc }); }); });
+    let ci = false;
+    if (t) { const N = t.nodes;
+      (p.hashes || []).forEach((h) => { const nd = N[String(h)]; if (!nd || nd[5] === 5 || nd[5] === 6) return;
+        if (nd[5] === 2 && nd[7] === 'Chaos Inoculation') ci = true;
+        const st = nd[5] === 3 ? ((nd[9] || {})[String((p.mastery_effects || {})[h])] || []) : nd[8] || [];
+        st.forEach((x) => L.push({ t: cleanStat(x).trim(), kind: 'gear' })); }); }
+    const cl = p.clusterNodes || {}; let clusterCount = 0;
+    (p.hashes_ex || []).forEach((h) => { const c = cl[String(h)]; if (!c) return; clusterCount++; (c[1] || []).forEach((x) => L.push({ t: cleanStat(x).trim(), kind: 'gear' })); });
+    // equipment-based conditions are known, not switches
+    const off = worn.find((it) => it.inventoryId === 'Offhand'), wep = worn.find((it) => it.inventoryId === 'Weapon');
+    const isWeapon = (it) => it && (it.properties || []).some((x) => x.name === 'Attacks per Second');
+    const known = { shield: !!(off && (it => (it.properties || []).some((x) => /Chance to Block/.test(x.name)))(off) && !isWeapon(off)), dual: !!(isWeapon(wep) && isWeapon(off)) };
+    // 2. unconditional totals needed before scaling: max charges, flask effect, aura effect
+    const plain = L.filter((x) => x.kind === 'gear' && !/ while | during | per /i.test(x.t)).map((x) => x.t);
+    const sumOf = (re) => d3.sum(plain, (x) => { const m = x.match(re); return m ? (/reduced/i.test(m[0]) ? -m[1] : +m[1]) : 0; });
+    const maxCh = Object.fromEntries(CHG.map((c) => [c, Math.max(0, 3 + d3.sum(plain, (x) => { const m = x.match(new RegExp(`^([+-]?\\d+) to Maximum ${c} Charges?$`)); return m ? +m[1] : 0; }))]));
+    const flaskInc = sumOf(/^Flasks applied to you have (\d+)% (?:increased|reduced) Effect$/i) + sumOf(/^(\d+)% (?:increased|reduced) (?:effect of Flasks|Flask Effect)(?: on you)?$/i);
+    const auraInc = sumOf(/^(\d+)% (?:increased|reduced) effect of Non-Curse Auras from your Skills$/i);
+    // 3. apply each line, holding back what its condition says isn't active
+    const want = (c) => c === 'shield' || c === 'dual' ? known[c] : !!on[c];
+    const apply = (x, mult) => { let t = x.t;
+      const per = t.match(/^(.*) per (Endurance|Frenzy|Power) Charge$/i);
+      if (per) { seen.add('charges'); if (!on.charges) return; t = per[1]; mult = (mult || 1) * maxCh[per[2][0].toUpperCase() + per[2].slice(1).toLowerCase()]; }
+      for (const [re, c] of COND) if (re.test(t)) { if (c !== 'shield' && c !== 'dual') seen.add(c); if (!want(c)) return; t = t.replace(re, ''); break; }
+      const aff = t.match(/^(.*) while affected by ([A-Z][\w' ]+)$/);
+      if (aff) { if (!(on.auras && auras.some((a) => a.name === aff[2]))) return; t = aff[1]; }
+      if (/ while | during /i.test(t)) return;   // any other condition: left out
+      addStat(S, t, x.armour, mult); };
+    L.filter((x) => x.kind === 'gear').forEach((x) => apply(x));
+    if (flasks.length) seen.add('flasks');
+    if (on.flasks) L.filter((x) => x.kind === 'flask').forEach((x) => addStat(S, x.t, false, 1 + (x.inc + flaskInc) / 100));
+    if (auras.length) seen.add('auras');
+    if (on.auras) auras.forEach((a) => { const own = sumOf(new RegExp(`^${a.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} has (\\d+)% (?:increased|reduced) Aura Effect$`, 'i'));
+      a.lines.forEach((x) => addStat(S, x, false, 1 + (auraInc + own) / 100)); });
+    seen.add('charges');
+    if (on.charges) ELE.forEach((e) => { S.res[e] += 4 * maxCh.Endurance; });   // each Endurance Charge: +4% to all Elemental Resistances
+    let ci0 = p.character; if (ci0 == null && t) ci0 = t.classes.findIndex((c) => c.name === d.character.class || c.ascendancies.includes(d.character.class));
+    const base = CLASS_ATTR[ci0] || [20, 20, 20];
+    const at = (k, b) => Math.floor((b + S[k]) * (1 + S['inc_' + k] / 100));
+    const str = at('str', base[0]), dex = at('dex', base[1]), int = at('int', base[2]);
+    const life = ci ? 1 : Math.floor((38 + 12 * lvl + S.flatLife + Math.floor(str / 2)) * (1 + S.incLife / 100));
+    const mana = Math.floor((34 + 6 * lvl + S.flatMana + Math.floor(int / 2)) * (1 + S.incMana / 100));
+    const esInc = S['incEnergy Shield'] + Math.floor(int / 5), es = Math.floor((S.esGear + S['flatEnergy Shield']) * (1 + esInc / 100));
+    const pen = lvl >= 68 ? 60 : lvl >= 45 ? 30 : 0;   // campaign penalty: -30% after Act 5, -60% after Act 10 (level is a stand-in for progress)
+    const res = Object.fromEntries(RES.map((e) => { const raw = S.res[e] - pen, cap = Math.min(75 + S.max[e], 90); return [e, { raw, cap, v: Math.min(raw, cap) }]; }));
+    return { life, mana, es, str, dex, int, res, ci, pen, seen, auras: auras.map((a) => a.name), maxCh, clusterCount, timeless: (p.items || []).some((j) => /Timeless Jewel/.test(j.typeLine || j.baseType || '')) };
+  }
+  async function renderStats(panel, d) {
+    const t = await loadTree(), x = charStats(d, t, SOPT), f = d3.format(',');
+    const row = (k, v, sub, cls) => [el('dt', { text: k }), el('dd', { class: cls || '' }, v, sub ? el('small', { text: sub }) : null)];
+    const resRow = (e) => { const r = x.res[e];
+      if (e === 'Chaos' && x.ci) return row('Chaos res', 'Immune');
+      return row(e + ' res', r.v + '%', r.raw > r.cap ? `+${r.raw - r.cap} over` : r.cap !== 75 ? `max ${r.cap}%` : '', r.v < 0 || (e !== 'Chaos' && r.v < r.cap) ? 'dn' : ''); };
+    const tip = { auras: x.auras.length ? x.auras.join(', ') : '', charges: `${x.maxCh.Endurance} endurance, ${x.maxCh.Frenzy} frenzy, ${x.maxCh.Power} power` };
+    const opts = STAT_OPTS.filter(([k]) => x.seen.has(k)).map(([k, label]) => el('label', { class: 'sopt', title: tip[k] || '' },
+      el('input', { type: 'checkbox', ...(SOPT[k] ? { checked: '' } : {}), onchange: (e) => { SOPT[k] = e.target.checked; try { localStorage.setItem('em-statopts', JSON.stringify(SOPT)); } catch (er) {} renderStats(panel, d); } }), ' ' + label));
+    const notes = [x.pen ? `Includes the −${x.pen}% campaign penalty.` : '', x.timeless ? 'Timeless jewel changes are not counted.' : '', x.clusterCount ? `${x.clusterCount} cluster jewel passive${x.clusterCount > 1 ? 's' : ''} counted.` : ''].filter(Boolean).join(' ');
+    panel.replaceChildren(el('h3', { text: 'Character stats' }),
+      el('p', { class: 'cap', text: 'From gear, jewels and the passive tree. Tick what is active.' + (notes ? ' ' + notes : '') }),
+      opts.length ? el('div', { class: 'sopts' }, ...opts) : null,
+      el('dl', {}, ...row('Life', f(x.life), x.ci ? 'Chaos Inoculation' : ''), ...row('Energy shield', f(x.es)), ...row('Mana', f(x.mana)), el('hr'),
+        ...row('Strength', f(x.str)), ...row('Dexterity', f(x.dex)), ...row('Intelligence', f(x.int)), el('hr'), ...RES.flatMap(resRow)));
+  }
+
+  // ---- Path of Building export: the same build file PoB's own character import makes, opened in pob.cool (PoB running in the browser).
+  // pob.cool passes "#build=<code>" straight into PoB's import box. Update POB_TREE when a new league's tree comes out.
+  const POB_TREE = '3_30';
+  const POB_SLOT = { Weapon: 'Weapon 1', Offhand: 'Weapon 2', Weapon2: 'Weapon 1 Swap', Offhand2: 'Weapon 2 Swap', Helm: 'Helmet', BodyArmour: 'Body Armour', Gloves: 'Gloves', Boots: 'Boots',
+    Amulet: 'Amulet', Ring: 'Ring 1', Ring2: 'Ring 2', Ring3: 'Ring 3', Belt: 'Belt' };
+  const POB_RARITY = { 0: 'NORMAL', 1: 'MAGIC', 2: 'RARE', 3: 'UNIQUE', 9: 'RELIC', 10: 'RELIC', 15: 'NORMAL' };
+  const POB_INFL = [['shaper', 'Shaper'], ['elder', 'Elder'], ['warlord', 'Warlord'], ['hunter', 'Hunter'], ['crusader', 'Crusader'], ['redeemer', 'Redeemer']];
+  const xesc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  function pobItemText(it) {
+    const L = [], txt = (m) => modText(m), flags = (m) => (m && typeof m === 'object' && (m.flags || m)) || {};
+    L.push('Rarity: ' + (POB_RARITY[it.frameType] || 'NORMAL'));
+    if (it.name) { L.push(it.name); L.push(String(it.typeLine || '').replace(/^Synthesised /, '').replace(/^Vestigial /, '')); } else L.push(it.typeLine || it.baseType || '');
+    (it.properties || []).forEach((pr) => { if (/^(Armour|Evasion Rating|Energy Shield|Ward)$/.test(pr.name) && pr.values && pr.values[0]) L.push(pr.name.replace(' Rating', '') + ': ' + String(pr.values[0][0]).replace(/[^\d]/g, '')); });
+    if (it.id) L.push('Unique ID: ' + it.id);
+    POB_INFL.forEach(([k, n]) => { if (it.influences && it.influences[k]) L.push(n + ' Item'); });
+    if (it.searing) L.push('Searing Exarch Item'); if (it.tangled) L.push('Eater of Worlds Item');
+    if (it.ilvl > 0) L.push('Item Level: ' + it.ilvl);
+    const q = prop(it, 'Quality'); if (q) L.push('Quality: ' + q);
+    if (it.sockets && it.sockets.length) L.push('Sockets: ' + it.sockets.map((so, i) => so.sColour + (it.sockets[i + 1] ? (it.sockets[i + 1].group === so.group ? '-' : ' ') : '')).join(''));
+    const rad = (it.properties || []).find((pr) => pr.name === 'Radius'); if (rad && rad.values && rad.values[0]) L.push('Radius: ' + rad.values[0][0]);
+    const lim = (it.properties || []).find((pr) => pr.name === 'Limited to'); if (lim && lim.values && lim.values[0]) L.push('Limited to: ' + lim.values[0][0]);
+    const lines = (k, pre) => (it[k] || []).flatMap((m) => txt(m).split('\n').filter(Boolean).map((x) => (typeof pre === 'function' ? pre(m) : pre) + x));
+    const imp = [...lines('enchantMods', '{crafted}'), ...lines('scourgeMods', '{scourge}'), ...lines('implicitMods', '')];
+    L.push('Implicits: ' + imp.length, ...imp);
+    L.push(...lines('fracturedMods', '{fractured}'), ...lines('explicitMods', (m) => (flags(m).fractured ? '{fractured}' : '') + (flags(m).crafted ? '{crafted}' : '')),
+      ...lines('crucibleMods', '{crucible}'), ...lines('craftedMods', '{crafted}'), ...lines('mutatedMods', '{mutated}'));
+    if (it.split) L.push('Split'); if (it.duplicated || it.mirrored) L.push('Mirrored'); if (it.fractured) L.push('Fractured Item'); if (it.corrupted) L.push('Corrupted');
+    return L.join('\n');
+  }
+  async function pobCode(d) {
+    const t = await loadTree(), p = d.passives || {}, ch = d.character, items = [], slots = [], sockets = [], groups = [];
+    const add = (it, slot) => { const id = items.length + 1; items.push(`<Item id="${id}">${xesc(pobItemText(it))}</Item>`); if (slot) slots.push(`<Slot name="${xesc(slot)}" itemId="${id}"/>`); return id; };
+    (d.items || []).forEach((it) => {
+      const slot = it.inventoryId === 'Flask' ? 'Flask ' + ((it.x || 0) + 1) : POB_SLOT[it.inventoryId]; if (!slot) return;
+      add(it, slot);
+      let ab = 1; const by = {};
+      (it.socketedItems || []).forEach((g) => { if (g.abyssJewel) { add(g, `${slot} Abyssal Socket ${ab++}`); return; }
+        const grp = ((it.sockets || [])[g.socket] || {}).group ?? 0, name = String((g.hybrid && g.hybrid.baseTypeName) || g.typeLine || g.baseType || '').replace(/ Support$/, '');
+        (by[grp] = by[grp] || []).push(`<Gem nameSpec="${xesc(name)}" level="${prop(g, 'Level') || 20}" quality="${prop(g, 'Quality') || 0}" enabled="true"/>`); });
+      Object.values(by).forEach((gs) => groups.push(`<Skill slot="${xesc(slot)}" enabled="true" mainActiveSkill="1">${gs.join('')}</Skill>`)); });
+    (p.items || []).forEach((j) => { const nodeId = t && t.jewelSlots[j.x]; if (nodeId == null) return; sockets.push(`<Socket nodeId="${nodeId}" itemId="${add(j)}"/>`); });
+    const ci = p.character ?? (t ? t.classes.findIndex((c) => c.ascendancies.includes(ch.class) || c.name === ch.class) : 0), cls = t && t.classes[ci];
+    const asc = cls ? cls.ascendancies.indexOf(ch.class) + 1 : 0;
+    const nodes = [...(p.hashes || []), ...(p.hashes_ex || [])].join(',');
+    const mast = Object.entries(p.mastery_effects || {}).map(([n, e]) => `{${n},${e}}`).join(',');
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<PathOfBuilding>`
+      + `<Build level="${ch.level}" targetVersion="3_0" className="${xesc(cls ? cls.name : '')}" ascendClassName="${xesc(asc ? ch.class : 'None')}" mainSocketGroup="1" viewMode="TREE"/>`
+      + `<Tree activeSpec="1"><Spec title="${xesc(ch.name)}" treeVersion="${POB_TREE}" clusterHashFormatVersion="2" classId="${ci}" ascendClassId="${asc}" secondaryAscendClassId="${+p.alternate_ascendancy || 0}" nodes="${nodes}" masteryEffects="${mast}"><Sockets>${sockets.join('')}</Sockets></Spec></Tree>`
+      + `<Items activeItemSet="1">${items.join('')}<ItemSet id="1">${slots.join('')}</ItemSet></Items>`
+      + `<Skills activeSkillSet="1"><SkillSet id="1">${groups.join('')}</SkillSet></Skills>`
+      + `<Notes>Imported by Exile Market from ${xesc(B.acct)}</Notes></PathOfBuilding>`;
+    const z = await new Response(new Blob([xml]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+    let bin = ''; new Uint8Array(z).forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
   }
 
   // ---- passive tree (GGG's official export, compacted by scripts/tree.py into tree/tree.json)
