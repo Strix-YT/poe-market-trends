@@ -115,7 +115,39 @@ td.nm small{display:block;color:var(--dim);font-weight:400;font-size:11px}
 .stat .k{font-size:11px;color:var(--muted)}.stat .v{font-family:var(--mono);font-size:16px;margin-top:3px}.stat .v.t{font-family:var(--sans);font-size:14px;font-weight:600}
 .x{position:absolute;top:14px;right:14px}
 /* builds */
-.bld{padding:18px 22px 40px;display:flex;flex-direction:column;gap:16px}
+.bld{display:flex;align-items:stretch;min-height:calc(100vh - var(--toph,56px))}
+.bldmain{flex:1;min-width:0;padding:18px 22px 40px;display:flex;flex-direction:column;gap:16px}
+/* builds: bookmarks side panel */
+.bside{flex:0 0 auto;width:48px;background:var(--bg2);border-right:1px solid var(--line);transition:width .18s ease}
+.bside.open{width:268px}
+.bsin{position:sticky;top:var(--toph,56px);max-height:calc(100vh - var(--toph,56px));overflow:auto;padding:12px 10px;display:flex;flex-direction:column;gap:7px}
+.bside:not(.open) .bsin{align-items:center;padding:12px 0}
+.bshead{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px}.bshead .acc{font-size:15px}
+.bshead .ct{color:var(--dim);font-weight:400;font-size:12px}
+.bstog{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:4px;font-size:14px;line-height:1}.bstog:hover{color:var(--fg);background:var(--panel2)}
+.bsrail{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;color:var(--accent);cursor:pointer;padding:2px 0 6px;font-size:16px}
+.bsrail .ct{font-size:11px;background:var(--line);color:var(--fg2);border-radius:999px;padding:1px 6px;font-family:var(--mono)}
+.bav{width:28px;height:28px;flex:0 0 auto;border-radius:6px;background:#2a2213;color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;text-transform:uppercase}
+button.bav{border:1px solid transparent;cursor:pointer;padding:0;font-family:inherit}button.bav:hover,button.bav.on{border-color:var(--accent)}
+.bcard{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 6px 8px 9px}
+.bcard.on{border-color:var(--accent)}.bcard:hover{border-color:var(--line2)}.bcard.on:hover{border-color:var(--accent2)}
+.bcard .go{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:none;border:0;padding:0;text-align:left;color:var(--fg);cursor:pointer;font:inherit}
+.bcard .tx{flex:1;min-width:0}.bcard .tx b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard .tx span{display:block;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard .wv{font-family:var(--mono);font-size:12px;color:var(--accent);white-space:nowrap}.bcard .wv.none{color:var(--dim)}
+.bcard .ics{display:flex;flex-direction:column}.bcard .ic{background:none;border:0;color:var(--dim);cursor:pointer;padding:1px 4px;font-size:11px;opacity:0}
+.bcard:hover .ic,.bcard .ic:focus-visible{opacity:1}.bcard .ic:hover{color:var(--fg)}
+@media (hover:none){.bcard .ic{opacity:1}}
+.bcard input{flex:1;min-width:0;background:none;border:0;color:var(--fg);font:inherit;font-size:13px;outline:none}
+.bsec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 0}
+.brec{background:none;border:0;text-align:left;color:var(--fg2);padding:5px 6px;font-family:var(--mono);font-size:12px;cursor:pointer;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brec:hover{background:var(--panel2);color:var(--accent)}
+.bsempty{font-size:12px;color:var(--muted);line-height:1.5;margin:4px 2px}
+.bscrim{display:none}
+@media (max-width:720px){.bldmain{padding:16px 14px 40px}
+  .bside.open{position:fixed;left:0;top:0;bottom:0;z-index:45;width:min(300px,86vw);box-shadow:8px 0 24px rgba(0,0,0,.5)}
+  .bside.open .bsin{position:static;max-height:none;height:100%}
+  .bside.open+.bscrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:44}
+  .bside.open~.bldmain{margin-left:48px}}
 .bld .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #bldAcct{flex:0 1 300px;min-width:200px}
 .bmk{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:999px;background:var(--panel2);overflow:hidden}
@@ -369,6 +401,9 @@ td.nm .ico{margin-top:-2px}
 </div>
 
 <div class="bld" id="viewBuilds" hidden>
+  <div class="bside" id="bldSide" role="complementary" aria-label="Bookmarked accounts"><div class="bsin" id="bldSideIn"></div></div>
+  <div class="bscrim" id="bldScrim"></div>
+  <div class="bldmain">
   <div class="trk-head">
     <div><h2>Builds</h2><div class="note">Import a character from a public Path of Exile profile and see what its gear is worth today and next week.</div></div>
   </div>
@@ -378,12 +413,11 @@ td.nm .ico{margin-top:-2px}
     <button class="btn2" type="button" id="bldMark" hidden>☆ Bookmark</button>
     <span id="bldMsg" class="note" role="status"></span>
   </div>
-  <div class="row" id="bldMarks"></div>
-  <div class="row" id="bldRecent"></div>
   <div class="row" id="bldLeagues" role="group" aria-label="Filter characters by league"></div>
   <div id="bldChars"></div>
   <div id="bldChar"></div>
   <p class="note">Bookmarks and recent accounts are saved in this browser. Works with public profiles only (pathofexile.com → My Account → Privacy). The account name is case-sensitive and includes the #1234 tag. Gear prices are for uniques; rares and gems are not priced.</p>
+  </div>
 </div>
 
 <div class="trk" id="viewTracker" hidden>
@@ -1232,11 +1266,15 @@ const PAGE_BUILD = '__BUILD__';
   const IMPORT_API = 'https://poe-market-trends-import.rugvedbauskar.workers.dev';
   const B = { acct: '', chars: null, sel: null, data: null, open: new Set() };
   // bookmarks: [{acct, label}], kept in this browser; recent: last accounts looked up
-  try { const s0 = JSON.parse(localStorage.getItem('em-builds') || 'null'); if (s0) { B.recent = s0.recent || []; B.marks = (s0.marks || []).filter((m) => m && typeof m.acct === 'string').slice(0, 50); } } catch (e) {}
+  try { const s0 = JSON.parse(localStorage.getItem('em-builds') || 'null'); if (s0) { B.recent = s0.recent || []; B.marks = (s0.marks || []).filter((m) => m && typeof m.acct === 'string').slice(0, 50); B.side = s0.side; } } catch (e) {}
   B.recent = B.recent || []; B.marks = B.marks || []; B.league = null;
-  const bsave = () => { try { localStorage.setItem('em-builds', JSON.stringify({ recent: B.recent.slice(0, 6), marks: B.marks })); } catch (e) {} };
+  const narrow = () => matchMedia('(max-width:720px)').matches;
+  // side panel: open/closed is remembered; first visit opens it on wide screens only. On phones it opens as an overlay.
+  B.sideOpen = B.side ? B.side === 'open' && !narrow() : !narrow();
+  const bsave = () => { try { localStorage.setItem('em-builds', JSON.stringify({ recent: B.recent.slice(0, 6), marks: B.marks.map(({ editing, ...m }) => m), side: B.sideOpen ? 'open' : 'closed' })); } catch (e) {} };
+  const setSide = (open) => { B.sideOpen = open; bsave(); renderSide(); if (open && narrow()) { const b = $('#bldSide .bstog'); if (b) b.focus(); } };
   const isMarked = (a) => B.marks.some((m) => m.acct.toLowerCase() === (a || '').toLowerCase());
-  function toggleMark(a) { if (isMarked(a)) B.marks = B.marks.filter((m) => m.acct.toLowerCase() !== a.toLowerCase()); else B.marks.push({ acct: a, label: '' }); bsave(); renderBuilds(); }
+  function toggleMark(a) { if (isMarked(a)) B.marks = B.marks.filter((m) => m.acct.toLowerCase() !== a.toLowerCase()); else B.marks.push({ acct: a, label: '', last: B.snap && B.snap.acct === a ? B.snap.last : undefined }); bsave(); renderBuilds(); }
   async function api(path, params) {
     if (!IMPORT_API) throw new Error('Character import is still being set up. It will be available shortly.');
     const r = await fetch(IMPORT_API + path + '?' + new URLSearchParams(params));
@@ -1266,7 +1304,7 @@ const PAGE_BUILD = '__BUILD__';
   async function findChars() {
     const acct = $('#bldAcct').value.trim().replace(/\s+/g, ''), msg = $('#bldMsg');
     if (!/^[^#]{2,40}#\d{4}$/.test(acct)) { msg.textContent = 'Enter the account name with its #1234 tag, e.g. Name#1234.'; return; }
-    msg.textContent = 'Looking up ' + acct + '…'; $('#bldChars').replaceChildren(); $('#bldChar').replaceChildren(); B.sel = null;
+    msg.textContent = 'Looking up ' + acct + '…'; $('#bldChars').replaceChildren(); $('#bldChar').replaceChildren(); B.sel = null; B.data = null;
     try { B.chars = await api('/characters', { account: acct }); B.acct = acct; B.league = null; if (B.staleNote) setTimeout(() => { $('#bldMsg').textContent = B.staleNote; }, 0);
       B.recent = [acct, ...B.recent.filter((a) => a.toLowerCase() !== acct.toLowerCase())]; bsave();
       msg.textContent = ''; renderBuilds();
@@ -1278,21 +1316,54 @@ const PAGE_BUILD = '__BUILD__';
     try { B.data = await api('/character', { account: B.acct, name }); renderBuilds(); host.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     catch (e) { host.replaceChildren(el('div', { class: 'empty', text: e.message })); }
   }
-  const openAcct = (a) => { $('#bldAcct').value = a; findChars(); };
-  function markChip(m) {
-    if (m.editing) { const inp = el('input', { value: m.label || '', placeholder: 'Nickname', 'aria-label': 'Nickname for ' + m.acct });
-      const done = () => { m.label = inp.value.trim().slice(0, 30); delete m.editing; bsave(); renderBuilds(); };
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); if (e.key === 'Escape') { delete m.editing; renderBuilds(); } }); inp.addEventListener('blur', done);
-      return el('span', { class: 'bmk' }, inp); }
-    return el('span', { class: 'bmk' + (B.acct === m.acct ? ' on' : '') },
-      el('button', { type: 'button', title: 'Open ' + m.acct, onclick: () => openAcct(m.acct) }, el('b', { text: '★ ' }), m.label || m.acct, m.label ? el('small', { text: m.acct }) : null),
-      el('button', { class: 'ic', type: 'button', title: 'Rename', 'aria-label': 'Rename bookmark ' + m.acct, text: '✎', onclick: () => { m.editing = true; renderBuilds(); const i = $('#bldMarks input'); if (i) { i.focus(); i.select(); } } }),
-      el('button', { class: 'ic', type: 'button', title: 'Remove bookmark', 'aria-label': 'Remove bookmark ' + m.acct, text: '✕', onclick: () => toggleMark(m.acct) }));
+  const openAcct = (a) => { if (narrow() && B.sideOpen) setSide(false); $('#bldAcct').value = a; return findChars(); };
+  // a bookmark opens its account and goes straight to the character imported last time
+  async function openMark(m) {
+    await openAcct(m.acct);
+    if (m.last && B.acct === m.acct && (B.chars || []).some((c) => c.name === m.last.c)) loadChar(m.last.c);
   }
-  function renderBuilds() {
-    $('#bldMarks').replaceChildren(...(B.marks.length ? [el('span', { class: 'dim', style: 'font-size:12px', text: 'Bookmarks:' }), ...B.marks.map(markChip)] : []));
+  const mName = (m) => m.label || m.acct.replace(/#\d+$/, '');
+  function markCard(m) {
+    const on = B.acct.toLowerCase() === m.acct.toLowerCase(), av = el('span', { class: 'bav', 'aria-hidden': 'true', text: mName(m).charAt(0) });
+    if (m.editing) {
+      const inp = el('input', { value: m.label || '', placeholder: 'Nickname for ' + m.acct, 'aria-label': 'Nickname for ' + m.acct });
+      const done = () => { if (!m.editing) return; m.label = inp.value.trim().slice(0, 30); delete m.editing; bsave(); renderSide(); };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); if (e.key === 'Escape') { delete m.editing; renderSide(); } }); inp.addEventListener('blur', done);
+      return el('div', { class: 'bcard' + (on ? ' on' : '') }, av, inp);
+    }
+    const L = m.last, sub = L ? `${L.c} · Lv ${L.lv}` : 'Not imported yet';
+    const wtip = L && L.d != null ? `Unique gear worth ${fmtWorthD(L.d)} when ${L.c} was imported${L.at ? ' on ' + new Date(L.at).toLocaleDateString() : ''}` : 'Open a character to price its gear';
+    return el('div', { class: 'bcard' + (on ? ' on' : '') },
+      el('button', { class: 'go', type: 'button', title: 'Open ' + m.acct + (L ? ' · ' + L.c : ''), onclick: () => openMark(m) }, av,
+        el('span', { class: 'tx' }, el('b', { text: mName(m) }), el('span', { text: m.label ? sub + ' · ' + m.acct : sub })),
+        el('span', { class: 'wv' + (L && L.d != null ? '' : ' none'), title: wtip, text: L && L.d != null ? fmtWorthD(L.d).replace(' div', 'd') : '—' })),
+      el('span', { class: 'ics' },
+        el('button', { class: 'ic', type: 'button', title: 'Rename', 'aria-label': 'Rename bookmark ' + m.acct, text: '✎', onclick: () => { m.editing = true; renderSide(); const i = $('#bldSide input'); if (i) { i.focus(); i.select(); } } }),
+        el('button', { class: 'ic', type: 'button', title: 'Remove bookmark', 'aria-label': 'Remove bookmark ' + m.acct, text: '✕', onclick: () => toggleMark(m.acct) })));
+  }
+  function renderSide() {
+    const side = $('#bldSide'), host = $('#bldSideIn'), open = B.sideOpen, n = B.marks.length;
+    side.classList.toggle('open', open);
     const rec = B.recent.filter((a) => !isMarked(a));
-    $('#bldRecent').replaceChildren(...(rec.length ? [el('span', { class: 'dim', style: 'font-size:12px', text: 'Recent:' }), ...rec.map((a) => el('button', { class: 'pill', type: 'button', text: a, onclick: () => openAcct(a) }))] : []));
+    if (!open) {
+      host.replaceChildren(
+        el('button', { class: 'bsrail', type: 'button', title: 'Show bookmarks', 'aria-label': `Show bookmarks (${n})`, 'aria-expanded': 'false', onclick: () => setSide(true) }, '★', el('span', { class: 'ct', text: String(n) })),
+        ...B.marks.map((m) => el('button', { class: 'bav' + (B.acct.toLowerCase() === m.acct.toLowerCase() ? ' on' : ''), type: 'button', title: mName(m) + ' · ' + m.acct, 'aria-label': 'Open ' + m.acct, text: mName(m).charAt(0), onclick: () => openMark(m) })));
+      return;
+    }
+    host.replaceChildren(
+      el('div', { class: 'bshead' }, el('span', { class: 'acc', 'aria-hidden': 'true', text: '★' }), 'Bookmarks', el('span', { class: 'ct', text: String(n) }),
+        el('button', { class: 'bstog', type: 'button', title: 'Hide bookmarks', 'aria-label': 'Hide bookmarks', 'aria-expanded': 'true', style: 'margin-left:auto', text: '‹', onclick: () => setSide(false) })),
+      ...(n ? B.marks.map(markCard) : [el('p', { class: 'bsempty', text: 'Look up an account, then press ☆ Bookmark to keep it here with its gear value.' })]),
+      ...(rec.length ? [el('div', { class: 'bsec', text: 'Recent' }), ...rec.map((a) => el('button', { class: 'brec', type: 'button', title: 'Open ' + a, text: a, onclick: () => openAcct(a) }))] : []));
+  }
+  $('#bldScrim').addEventListener('click', () => setSide(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && B.sideOpen && narrow() && view() === 'builds') setSide(false); });
+  // sticky panel sits under the top bar (which stops being sticky on narrow screens)
+  const topH = () => { const t = $('.top'); document.documentElement.style.setProperty('--toph', (t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0) + 'px'); };
+  topH(); window.addEventListener('resize', topH);
+  renderSide();
+  function renderBuilds() {
     const mk = $('#bldMark'); mk.hidden = !B.chars; if (B.chars) { const on = isMarked(B.acct); mk.textContent = on ? '★ Bookmarked' : '☆ Bookmark'; mk.setAttribute('aria-pressed', on); mk.title = on ? 'Remove ' + B.acct + ' from bookmarks' : 'Save ' + B.acct + ' to bookmarks'; }
     // characters grouped by league: current league first, then most recently played
     const lg = M && M.league, chars = B.chars || [];
@@ -1307,6 +1378,7 @@ const PAGE_BUILD = '__BUILD__';
     if (B.chars && !chars.length) $('#bldChars').replaceChildren(el('div', { class: 'empty', text: 'This account has no characters, or they are hidden.' }));
     else $('#bldChars').replaceChildren(...shown.flatMap((x) => [el('div', { class: 'lgh' }, x.name, el('small', { text: `${x.cs.length} character${x.cs.length > 1 ? 's' : ''}` + (x.name === lg ? ' · current league' : '') })), el('div', { class: 'chars' }, ...x.cs.map(card))]));
     if (B.data) renderChar($('#bldChar'), B.data);
+    renderSide();
   }
   // GGG sends mods either as plain strings or as {description: ...}
   const modText = (t) => typeof t === 'string' ? t : t && (t.description || t.text || '') || '';
@@ -1351,6 +1423,9 @@ const PAGE_BUILD = '__BUILD__';
     const all = items.concat(jewels).filter((it) => it.inventoryId !== 'MainInventory');
     const uniq = all.filter((it) => rarity(it) === 'unique').map((it) => ({ it, pr: priceUnique(it) })), got = uniq.filter((x) => x.pr);
     const total = d3.sum(got, (x) => x.pr.i.p), fut = d3.sum(got, (x) => (x.pr.i.f || [])[6] ?? x.pr.i.p);
+    B.snap = { acct: B.acct, last: { c: ch.name, lv: ch.level, d: got.length && r ? Math.round(total / r * 100) / 100 : null, at: Date.now() } };
+    const bm = B.marks.find((m) => m.acct.toLowerCase() === B.acct.toLowerCase());
+    if (bm && (!bm.last || bm.last.c !== B.snap.last.c || bm.last.d !== B.snap.last.d || bm.last.lv !== B.snap.last.lv)) { bm.last = B.snap.last; bsave(); }
     const ch7 = total ? (fut / rDiv7) / (total / r) * 100 - 100 : null, wv = (c, rate) => U === 'c' ? d3.format(',.0f')(c) + 'c' : fmtWorthD(c / rate);
     // ---- equipment (paper doll)
     const swap = !!B.swap;
