@@ -1687,7 +1687,30 @@ const PAGE_BUILD = '__BUILD__';
     Amulets: 'accessory.amulet', Rings: 'accessory.ring', Belts: 'accessory.belt', Jewels: 'jewel.base', 'Abyss Jewels': 'jewel.abyss', Wands: 'weapon.wand', Daggers: 'weapon.dagger',
     'Rune Daggers': 'weapon.runedagger', Claws: 'weapon.claw', 'One Hand Swords': 'weapon.onesword', 'Thrusting One Hand Swords': 'weapon.onesword', 'One Hand Axes': 'weapon.oneaxe',
     'One Hand Maces': 'weapon.onemace', Sceptres: 'weapon.sceptre', Bows: 'weapon.bow', Staves: 'weapon.staff', Warstaves: 'weapon.warstaff', 'Two Hand Swords': 'weapon.twosword',
-    'Two Hand Axes': 'weapon.twoaxe', 'Two Hand Maces': 'weapon.twomace', 'Fishing Rods': 'weapon.rod' };
+    'Two Hand Axes': 'weapon.twoaxe', 'Two Hand Maces': 'weapon.twomace', 'Fishing Rods': 'weapon.rod',
+    'Life Flasks': 'flask', 'Mana Flasks': 'flask', 'Hybrid Flasks': 'flask', 'Utility Flasks': 'flask' };
+  const PC_CAT_NAME = { 'armour.helmet': 'Helmets', 'armour.chest': 'Body armours', 'armour.gloves': 'Gloves', 'armour.boots': 'Boots', 'armour.shield': 'Shields', 'armour.quiver': 'Quivers',
+    'accessory.amulet': 'Amulets', 'accessory.ring': 'Rings', 'accessory.belt': 'Belts', 'jewel.base': 'Jewels', 'jewel.abyss': 'Abyss jewels', 'jewel.cluster': 'Cluster jewels', flask: 'Flasks',
+    'weapon.wand': 'Wands', 'weapon.dagger': 'Daggers', 'weapon.runedagger': 'Rune daggers', 'weapon.claw': 'Claws', 'weapon.onesword': 'One-hand swords', 'weapon.oneaxe': 'One-hand axes',
+    'weapon.onemace': 'One-hand maces', 'weapon.sceptre': 'Sceptres', 'weapon.bow': 'Bows', 'weapon.staff': 'Staves', 'weapon.warstaff': 'Warstaves', 'weapon.twosword': 'Two-hand swords',
+    'weapon.twoaxe': 'Two-hand axes', 'weapon.twomace': 'Two-hand maces', 'weapon.rod': 'Fishing rods' };
+  // weapons from a character: GGG names the weapon class in the first property line
+  const PC_WEAPON = { Wand: 'weapon.wand', Dagger: 'weapon.dagger', 'Rune Dagger': 'weapon.runedagger', Claw: 'weapon.claw', 'One Handed Sword': 'weapon.onesword', 'Thrusting One Handed Sword': 'weapon.onesword',
+    'One Handed Axe': 'weapon.oneaxe', 'One Handed Mace': 'weapon.onemace', Sceptre: 'weapon.sceptre', Bow: 'weapon.bow', Staff: 'weapon.staff', Warstaff: 'weapon.warstaff',
+    'Two Handed Sword': 'weapon.twosword', 'Two Handed Axe': 'weapon.twoaxe', 'Two Handed Mace': 'weapon.twomace', 'Fishing Rod': 'weapon.rod' };
+  const PC_SLOT_CAT = { Helm: 'armour.helmet', BodyArmour: 'armour.chest', Gloves: 'armour.gloves', Boots: 'armour.boots', Amulet: 'accessory.amulet', Ring: 'accessory.ring', Ring2: 'accessory.ring', Ring3: 'accessory.ring', Belt: 'accessory.belt', Flask: 'flask' };
+  function pcCategory(it) {
+    const base = it.baseType || it.typeLine || '';
+    if (it.abyssJewel || /Abyss Jewel|Eye Jewel/.test(base)) return 'jewel.abyss';
+    if (/Cluster Jewel/.test(base)) return 'jewel.cluster';
+    if (/Jewel$/.test(base)) return 'jewel.base';
+    if (/Quiver$/.test(base)) return 'armour.quiver';
+    if (PC_SLOT_CAT[it.inventoryId]) return PC_SLOT_CAT[it.inventoryId];
+    const props = it.properties || [];
+    if (props.some((x) => /^Chance to Block/.test(x.name))) return 'armour.shield';
+    const w = props[0] && PC_WEAPON[String(props[0].name).replace(/\{\d\}/g, '').trim()]; if (w) return w;
+    return null;
+  }
   const PC_INFL = ['shaper', 'elder', 'crusader', 'redeemer', 'hunter', 'warlord'];
   const PC_RES = { Fire: 1, Cold: 1, Lightning: 1 };
   // one mod line -> trade filter {id, value} using the trade site's own stat list
@@ -1714,7 +1737,7 @@ const PAGE_BUILD = '__BUILD__';
       lines.push({ text: cleanStat(x).trim(), kind: kind === 'e' && fl.fractured ? 'f' : kind === 'e' && fl.crafted ? 'c' : kind }); })));
     const local = (it.properties || []).some((x) => /^(Armour|Evasion Rating|Energy Shield|Ward|Attacks per Second|Chance to Block|Physical Damage)$/.test(x.name));
     return { name: it.name || '', base: it.baseType || it.typeLine || '', rarity: rarity(it), ilvl: it.ilvl || 0, corrupted: !!it.corrupted, links: linksOf(it),
-      influences: PC_INFL.filter((k) => it.influences && it.influences[k]), lines, local, cls: null };
+      influences: PC_INFL.filter((k) => it.influences && it.influences[k]), lines, local, cls: null, cat: pcCategory(it) };
   }
   function pcParse(txt) {
     const blocks = txt.replace(/\r/g, '').split(/\n-{4,}\n/).map((b) => b.split('\n').map((x) => x.trim()).filter(Boolean));
@@ -1725,6 +1748,7 @@ const PAGE_BUILD = '__BUILD__';
     const names = head.slice(i + 1);
     if (names.length >= 2) { o.name = names[0]; o.base = names[1].replace(/^Synthesised /, ''); } else { o.name = ''; o.base = rar === 'magic' ? '' : names[0] || ''; o.magicName = names[0]; }
     o.local = /Armour|Helmet|Glove|Boot|Shield|Sword|Axe|Mace|Bow|Claw|Dagger|Wand|Stave|Staff|Sceptre|Quiver/.test(o.cls || '') && !/Quiver/.test(o.cls || '');
+    o.cat = /Cluster Jewel/.test(o.base || '') ? 'jewel.cluster' : PC_CLASS[o.cls] || null;
     blocks.slice(1).forEach((b) => {
       if (/^Item Level: /.test(b[0])) { o.ilvl = +b[0].replace(/\D/g, ''); return; }
       if (/^Sockets: /.test(b[0])) { const groups = b[0].replace('Sockets: ', '').split(' '); o.links = Math.max(...groups.map((g) => g.split('-').length)); return; }
@@ -1771,8 +1795,10 @@ const PAGE_BUILD = '__BUILD__';
     const query = { status: { option: misc.online ? 'online' : 'any' } }, filters = {};
     if (o.rarity === 'unique' && o.name) { query.name = o.name; if (o.base) query.type = o.base; }
     else if (misc.base && o.base) query.type = o.base;
-    else if (o.cls && PC_CLASS[o.cls]) filters.type_filters = { filters: { category: { option: PC_CLASS[o.cls] } } };
-    if (o.rarity !== 'unique') { filters.type_filters = filters.type_filters || { filters: {} }; filters.type_filters.filters.rarity = { option: 'nonunique' }; }
+    const tf = {};
+    if (misc.cat && o.cat) tf.category = { option: o.cat };   // e.g. amulets only, even when the base type is not used
+    if (o.rarity !== 'unique') tf.rarity = { option: 'nonunique' };
+    if (Object.keys(tf).length) filters.type_filters = { filters: tf };
     const mf = {};
     if (misc.ilvl && o.ilvl) mf.ilvl = { min: o.ilvl };
     if (misc.corrupted) mf.corrupted = { option: o.corrupted ? 'true' : 'false' };
@@ -1800,7 +1826,7 @@ const PAGE_BUILD = '__BUILD__';
         err ? el('div', { class: 'note', style: 'color:var(--dn)', text: err }) : null, el('div', {}, el('button', { class: 'btn', type: 'button', text: 'Price check', onclick: go }))].filter(Boolean));
       ta.focus(); };
     function show(o) {
-      const rows = pcRows(o, TS), misc = { online: true, base: o.rarity !== 'unique' && !!o.base, ilvl: o.rarity !== 'unique' && o.ilvl >= 82 && /jewel|Jewel/.test(o.base + (o.cls || '')) === false, corrupted: o.corrupted, infl: true, links: o.links >= 5 };
+      const rows = pcRows(o, TS), misc = { online: true, cat: !!o.cat, base: o.rarity !== 'unique' && !!o.base, ilvl: o.rarity !== 'unique' && o.ilvl >= 82 && /jewel|Jewel/.test(o.base + (o.cls || '')) === false, corrupted: o.corrupted, infl: true, links: o.links >= 5 };
       const res = el('div', { class: 'pcres' }), tradeA = el('a', { class: 'btn2', target: '_blank', rel: 'noopener noreferrer', text: 'Open on trade site ↗' });
       const url = () => `https://www.pathofexile.com/trade/search/${encodeURIComponent(lg)}?q=${encodeURIComponent(JSON.stringify({ query: pcQuery(o, rows, misc) }))}`;
       const refresh = () => { tradeA.href = url(); };
@@ -1832,7 +1858,7 @@ const PAGE_BUILD = '__BUILD__';
         el('div', {}, el('div', { class: 'mut', style: 'font-size:12px', text: ['Price check', lg, o.rarity, o.ilvl ? 'ilvl ' + o.ilvl : null].filter(Boolean).join(' · ') }),
           el('h2', { text: o.name || o.magicName || o.base || 'Item' }), o.name && o.base ? el('div', { class: 'mut', text: o.base }) : null),
         TS ? null : el('p', { class: 'note', style: 'color:var(--accent)', text: 'The trade stat list did not load, so mods cannot be searched. The base type search still works.' }),
-        el('div', { class: 'pcmisc' }, mk('online', 'Online only'), mk('base', 'Same base', o.rarity !== 'unique' && !!o.base), mk('ilvl', `Item level ≥ ${o.ilvl}`, !!o.ilvl && o.rarity !== 'unique'),
+        el('div', { class: 'pcmisc' }, mk('online', 'Online only'), mk('cat', 'Only ' + (PC_CAT_NAME[o.cat] || '').toLowerCase(), !!o.cat), mk('base', 'Same base', o.rarity !== 'unique' && !!o.base), mk('ilvl', `Item level ≥ ${o.ilvl}`, !!o.ilvl && o.rarity !== 'unique'),
           mk('corrupted', o.corrupted ? 'Corrupted' : 'Not corrupted'), mk('infl', 'Influence: ' + o.influences.join(', '), o.influences.length > 0), mk('links', o.links + ' links', o.links >= 5)),
         el('div', {}, el('div', { class: 'pcsec', text: 'Mods · tick what matters, minimums start at 90%' }), ...rows.map(rowEl)),
         el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, el('button', { class: 'btn', type: 'button', text: 'Show prices here', onclick: search }), tradeA,
