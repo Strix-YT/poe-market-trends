@@ -50,6 +50,7 @@ jobs:
           LEAGUE_START: "2026-11-14"
           PREV_HOURLY_URL: https://strix-yt.github.io/poe-market-trends/data/hourly.json
           PREV_LEAGUE_URL: https://strix-yt.github.io/poe-market-trends/data/league.json
+          PREV_TRADE_STATS_URL: https://strix-yt.github.io/poe-market-trends/data/trade-stats.json
         run: python scripts/build.py site/data
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

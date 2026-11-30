@@ -175,6 +175,15 @@ button.bav{border:1px solid transparent;cursor:pointer;padding:0;font-family:inh
 .cstats dt{color:var(--muted)}.cstats dd{margin:0;font-family:var(--mono);text-align:right}
 .cstats dd small{color:var(--dim);font-size:11px;margin-left:6px}.cstats hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:3px 0;width:100%}
 .sopts{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 4px;font-size:12px;color:var(--fg2)}.sopt{display:inline-flex;align-items:center;gap:4px;cursor:pointer}.sopt input{accent-color:var(--accent);margin:0}
+/* price check drawer */
+.pcrow{display:grid;grid-template-columns:20px minmax(0,1fr) 64px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.pcrow.off .tx{color:var(--muted)}.pcrow.na .tx{color:var(--dim)}.pcrow input[type=checkbox]{accent-color:var(--accent);margin:0}
+.pcrow .tg{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-left:6px}
+.pcrow input[type=number]{width:64px;background:var(--panel2);border:1px solid var(--line2);border-radius:4px;color:var(--fg);font:inherit;font-family:var(--mono);font-size:12px;padding:3px 5px}
+.pcsec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 0}
+.pcmisc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--fg2)}.pcmisc label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}.pcmisc input{accent-color:var(--accent);margin:0}
+.pcres table{width:100%;border-collapse:collapse;font-size:13px}.pcres td{padding:5px 4px;border-bottom:1px solid var(--line)}.pcres td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+.pcpaste{width:100%;min-height:200px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--fg);font-family:var(--mono);font-size:12px;padding:10px;resize:vertical}
 .ccol{display:flex;flex-direction:column;gap:14px;min-width:0}
 .cpage{display:grid;grid-template-columns:auto minmax(260px,1fr) minmax(280px,360px);gap:14px;align-items:start}
 @media (max-width:1100px){.cpage{grid-template-columns:auto 1fr}.cpage .val{grid-column:1/-1}}
@@ -411,6 +420,7 @@ td.nm .ico{margin-top:-2px}
   <div class="bldmain">
   <div class="trk-head">
     <div><h2>Builds</h2><div class="note">Import a character from a public Path of Exile profile and see what its gear is worth today and next week.</div></div>
+    <button class="btn2" type="button" id="pcPaste" style="margin-left:auto;align-self:flex-start">Price check an item</button>
   </div>
   <div class="row">
     <input id="bldAcct" class="inp" placeholder="Account name, e.g. Name#1234" autocomplete="off" aria-label="Path of Exile account name with #1234">
@@ -421,7 +431,7 @@ td.nm .ico{margin-top:-2px}
   <div class="row" id="bldLeagues" role="group" aria-label="Filter characters by league"></div>
   <div id="bldChars"></div>
   <div id="bldChar"></div>
-  <p class="note">Bookmarks and recent accounts are saved in this browser. Works with public profiles only (pathofexile.com → My Account → Privacy). The account name is case-sensitive and includes the #1234 tag. Gear prices are for uniques; rares and gems are not priced.</p>
+  <p class="note">Bookmarks and recent accounts are saved in this browser. Works with public profiles only (pathofexile.com → My Account → Privacy). The account name is case-sensitive and includes the #1234 tag. Gear value counts uniques; click any item, or use "Price check an item", to search the trade site for rares.</p>
   </div>
 </div>
 
@@ -1363,6 +1373,7 @@ const PAGE_BUILD = '__BUILD__';
       ...(rec.length ? [el('div', { class: 'bsec', text: 'Recent' }), ...rec.map((a) => el('button', { class: 'brec', type: 'button', title: 'Open ' + a, text: a, onclick: () => openAcct(a) }))] : []));
   }
   $('#bldScrim').addEventListener('click', () => setSide(false));
+  $('#pcPaste').addEventListener('click', () => openPriceCheck(null));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && B.sideOpen && narrow() && view() === 'builds') setSide(false); });
   // sticky panel sits under the top bar (which stops being sticky on narrow screens)
   const topH = () => { const t = $('.top'); document.documentElement.style.setProperty('--toph', (t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0) + 'px'); };
@@ -1417,6 +1428,8 @@ const PAGE_BUILD = '__BUILD__';
       it && it.icon ? el('img', { src: it.icon, alt: '', loading: 'lazy' }) : null,
       L >= 5 ? el('span', { class: 'lk', text: L + 'L' }) : null,
       pr ? el('span', { class: 'pc', text: fmtP(pr.i.p).replace(' div', 'd') }) : null);
+    if (it && it.frameType !== 4 && it.frameType !== 5) { const pc = () => openPriceCheck(it, B.data && B.data.character && B.data.character.league);
+      box.addEventListener('click', (e) => { e.stopImmediatePropagation(); pc(); }); box.addEventListener('keydown', (e) => { if (e.key === 'Enter') pc(); }); }
     if (it) hoverTip(box, () => { const t = itemTip(it); if (pr) t.querySelector('.bd').append(el('div', { class: 'sep' }), el('div', { class: 'ft', style: 'color:var(--accent)', text: `Market: ${fmtP(pr.i.p)} · Call ${pr.i.sig}` })); return t; });
     return box;
   }
@@ -1438,7 +1451,7 @@ const PAGE_BUILD = '__BUILD__';
     const doll = el('div', { class: 'doll' }, ...Object.entries(AREA).map(([slot, area]) => slotBox(pick(slot), area)));
     const flasks = el('div', { class: 'flasks' }, ...[0, 1, 2, 3, 4].map((x) => slotBox((bySlot.Flask || []).find((f) => f.x === x), null)));
     const hasSwap = bySlot.Weapon2 || bySlot.Offhand2;
-    const gearPanel = el('section', { class: 'panel' }, el('h3', { text: 'Equipment' }), el('p', { class: 'cap', text: 'Hover or tap an item to see it.' }), doll, flasks,
+    const gearPanel = el('section', { class: 'panel' }, el('h3', { text: 'Equipment' }), el('p', { class: 'cap', text: 'Hover an item to see it; click it to price check.' }), doll, flasks,
       hasSwap ? el('button', { class: 'btn2 wswap', type: 'button', text: swap ? 'Show main weapons' : 'Show weapon swap', onclick: () => { B.swap = !swap; renderChar(host, d); } }) : null,
       jewels.length ? el('div', {}, el('h3', { style: 'margin-top:14px', text: `Jewels (${jewels.length})` }), el('div', { class: 'jlist' }, ...jewels.map((j) => slotBox(j, null)))) : null);
     // ---- skills (gem groups)
@@ -1600,11 +1613,11 @@ const PAGE_BUILD = '__BUILD__';
     const opts = STAT_OPTS.filter(([k]) => x.seen.has(k)).map(([k, label]) => el('label', { class: 'sopt', title: tip[k] || '' },
       el('input', { type: 'checkbox', ...(SOPT[k] ? { checked: '' } : {}), onchange: (e) => { SOPT[k] = e.target.checked; try { localStorage.setItem('em-statopts', JSON.stringify(SOPT)); } catch (er) {} renderStats(panel, d); } }), ' ' + label));
     const notes = [x.pen ? `Includes the −${x.pen}% campaign penalty.` : '', x.timeless ? 'Timeless jewel changes are not counted.' : '', x.clusterCount ? `${x.clusterCount} cluster jewel passive${x.clusterCount > 1 ? 's' : ''} counted.` : ''].filter(Boolean).join(' ');
-    panel.replaceChildren(el('h3', { text: 'Character stats' }),
+    panel.replaceChildren(...[el('h3', { text: 'Character stats' }),
       el('p', { class: 'cap', text: 'From gear, jewels and the passive tree. Tick what is active.' + (notes ? ' ' + notes : '') }),
       opts.length ? el('div', { class: 'sopts' }, ...opts) : null,
       el('dl', {}, ...row('Life', f(x.life), x.ci ? 'Chaos Inoculation' : ''), ...row('Energy shield', f(x.es)), ...row('Mana', f(x.mana)), el('hr'),
-        ...row('Strength', f(x.str)), ...row('Dexterity', f(x.dex)), ...row('Intelligence', f(x.int)), el('hr'), ...RES.flatMap(resRow)));
+        ...row('Strength', f(x.str)), ...row('Dexterity', f(x.dex)), ...row('Intelligence', f(x.int)), el('hr'), ...RES.flatMap(resRow))].filter(Boolean));
   }
 
   // ---- Path of Building export: the same build file PoB's own character import makes, opened in pob.cool (PoB running in the browser).
@@ -1661,6 +1674,172 @@ const PAGE_BUILD = '__BUILD__';
     const z = await new Response(new Blob([xml]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
     let bin = ''; new Uint8Array(z).forEach((b) => { bin += String.fromCharCode(b); });
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+
+  // ---- price check (Awakened PoE Trade style): an item's mods become tickable trade filters; search runs on the official trade site,
+  // either opened in a new tab (your own browser and rate limit) or through the import worker, which returns the cheapest listings.
+  let TSTATS;
+  const loadTradeStats = () => TSTATS || (TSTATS = fetch('data/trade-stats.json').then((r) => r.ok ? r.json() : null).catch(() => null));
+  const TS_GROUP = { e: 'explicit', i: 'implicit', f: 'fractured', c: 'crafted', n: 'enchant', p: 'pseudo', s: 'scourge', u: 'crucible' };
+  const PC_KIND = { implicitMods: 'i', explicitMods: 'e', fracturedMods: 'f', craftedMods: 'c', enchantMods: 'n', scourgeMods: 's', crucibleMods: 'u' };
+  const PC_TAG = { i: 'implicit', f: 'fractured', c: 'crafted', n: 'enchant', s: 'scourge', u: 'crucible' };
+  const PC_CLASS = { Helmets: 'armour.helmet', 'Body Armours': 'armour.chest', Gloves: 'armour.gloves', Boots: 'armour.boots', Shields: 'armour.shield', Quivers: 'armour.quiver',
+    Amulets: 'accessory.amulet', Rings: 'accessory.ring', Belts: 'accessory.belt', Jewels: 'jewel.base', 'Abyss Jewels': 'jewel.abyss', Wands: 'weapon.wand', Daggers: 'weapon.dagger',
+    'Rune Daggers': 'weapon.runedagger', Claws: 'weapon.claw', 'One Hand Swords': 'weapon.onesword', 'Thrusting One Hand Swords': 'weapon.onesword', 'One Hand Axes': 'weapon.oneaxe',
+    'One Hand Maces': 'weapon.onemace', Sceptres: 'weapon.sceptre', Bows: 'weapon.bow', Staves: 'weapon.staff', Warstaves: 'weapon.warstaff', 'Two Hand Swords': 'weapon.twosword',
+    'Two Hand Axes': 'weapon.twoaxe', 'Two Hand Maces': 'weapon.twomace', 'Fishing Rods': 'weapon.rod' };
+  const PC_INFL = ['shaper', 'elder', 'crusader', 'redeemer', 'hunter', 'warlord'];
+  const PC_RES = { Fire: 1, Cold: 1, Lightning: 1 };
+  // one mod line -> trade filter {id, value} using the trade site's own stat list
+  function pcMatch(line, kind, local, TS) {
+    if (!TS) return null;
+    const nums = (line.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    let t = line.replace(/\d+(?:\.\d+)?/g, '#'), sign = 1;
+    const val = nums.length ? Math.round(d3.mean(nums) * 10) / 10 : null;
+    const tries = [];
+    const groups = kind === 'c' ? ['c', 'e'] : kind === 'f' ? ['f', 'e'] : [kind];
+    const forms = [[t, 1]];
+    if (/-#/.test(t)) forms.push([t.replace('-#', '+#'), -1]);
+    if (/ reduced /.test(t)) forms.push([t.replace(' reduced ', ' increased '), -1]);
+    if (/ less /.test(t)) forms.push([t.replace(' less ', ' more '), -1]);
+    groups.forEach((g) => forms.forEach(([f, sg]) => { if (local) tries.push([g, f + ' (Local)', sg]); tries.push([g, f, sg]); }));
+    for (const [g, f, sg] of tries) { const id = TS.s[g] && TS.s[g][f]; if (id) { sign = sg; return { id: TS_GROUP[g] + '.' + id, value: val == null ? null : val * sign }; } }
+    return null;
+  }
+  // normalise an item (from a character, or pasted from the game with Ctrl+C) into what the price check needs
+  function pcFromItem(it) {
+    const lines = [];
+    Object.entries(PC_KIND).forEach(([k, kind]) => (it[k] || []).forEach((m) => modText(m).split('\n').filter(Boolean).forEach((x) => {
+      const fl = (m && typeof m === 'object' && (m.flags || m)) || {};
+      lines.push({ text: cleanStat(x).trim(), kind: kind === 'e' && fl.fractured ? 'f' : kind === 'e' && fl.crafted ? 'c' : kind }); })));
+    const local = (it.properties || []).some((x) => /^(Armour|Evasion Rating|Energy Shield|Ward|Attacks per Second|Chance to Block|Physical Damage)$/.test(x.name));
+    return { name: it.name || '', base: it.baseType || it.typeLine || '', rarity: rarity(it), ilvl: it.ilvl || 0, corrupted: !!it.corrupted, links: linksOf(it),
+      influences: PC_INFL.filter((k) => it.influences && it.influences[k]), lines, local, cls: null };
+  }
+  function pcParse(txt) {
+    const blocks = txt.replace(/\r/g, '').split(/\n-{4,}\n/).map((b) => b.split('\n').map((x) => x.trim()).filter(Boolean));
+    if (!blocks.length || !/^Item Class:|^Rarity:/.test(blocks[0][0] || '')) return null;
+    const head = blocks[0], o = { lines: [], influences: [], corrupted: false, links: 0, ilvl: 0, local: false };
+    let i = 0; if (/^Item Class:/.test(head[0])) { o.cls = head[0].replace('Item Class: ', ''); i = 1; }
+    const rar = (head[i] || '').replace('Rarity: ', '').toLowerCase(); o.rarity = rar === 'normal' ? 'normal' : rar;
+    const names = head.slice(i + 1);
+    if (names.length >= 2) { o.name = names[0]; o.base = names[1].replace(/^Synthesised /, ''); } else { o.name = ''; o.base = rar === 'magic' ? '' : names[0] || ''; o.magicName = names[0]; }
+    o.local = /Armour|Helmet|Glove|Boot|Shield|Sword|Axe|Mace|Bow|Claw|Dagger|Wand|Stave|Staff|Sceptre|Quiver/.test(o.cls || '') && !/Quiver/.test(o.cls || '');
+    blocks.slice(1).forEach((b) => {
+      if (/^Item Level: /.test(b[0])) { o.ilvl = +b[0].replace(/\D/g, ''); return; }
+      if (/^Sockets: /.test(b[0])) { const groups = b[0].replace('Sockets: ', '').split(' '); o.links = Math.max(...groups.map((g) => g.split('-').length)); return; }
+      if (/^(Requirements:|Level:|Quality:|Armour:|Evasion Rating:|Energy Shield:|Ward:|Physical Damage:|Chance to Block:|Stack Size:|Limited to:|Radius:|Note:)/.test(b[0]) || /^Requires /.test(b[0])) return;
+      b.forEach((x) => {
+        if (x === 'Corrupted') { o.corrupted = true; return; }
+        const inf = x.match(/^(Shaper|Elder|Crusader|Redeemer|Hunter|Warlord) Item$/); if (inf) { o.influences.push(inf[1].toLowerCase()); return; }
+        if (/^\{.*\}$/.test(x) || /^(Unidentified|Mirrored|Split|Fractured Item|Synthesised Item|Searing Exarch Item|Eater of Worlds Item)$/.test(x)) return;
+        let kind = 'e', t = x;
+        const m = x.match(/^(.*) \((implicit|crafted|enchant|fractured|scourge|crucible)\)$/); if (m) { t = m[1]; kind = { implicit: 'i', crafted: 'c', enchant: 'n', fractured: 'f', scourge: 's', crucible: 'u' }[m[2]]; }
+        if (!/\d|^[A-Z][a-z]+ .*/.test(t)) return;
+        if (o.rarity === 'unique' && !m && !/\d/.test(t)) return;   // flavour text
+        o.lines.push({ text: t, kind }); }); });
+    return o;
+  }
+  // build the filter rows: pseudo totals first (ticked), then each mod line
+  function pcRows(o, TS) {
+    const rows = o.lines.map((l) => { const mt = pcMatch(l.text, l.kind, o.local, TS);
+      return { text: l.text, kind: l.kind, id: mt && mt.id, min: mt && mt.value != null ? Math.floor(mt.value * (mt.value > 0 ? 0.9 : 1.1)) : null, value: mt && mt.value,
+        on: !!mt && (l.kind === 'e' || l.kind === 'f') && o.rarity !== 'unique' && !(mt.value < 0) }; });   // crafted mods and negative rolls start unticked
+    // pseudo totals, like the trade site's and Awakened's: total life (incl. Strength/2) and resistances
+    const P = { life: 0, ele: 0, chaos: 0 }, used = { life: [], ele: [], chaos: [] };
+    rows.forEach((r) => { const t = r.text; let m;
+      if (o.local && /Energy Shield|Armour|Evasion/.test(t)) return;
+      if ((m = t.match(/^\+(\d+) to maximum Life$/))) { P.life += +m[1]; used.life.push(r); }
+      else if ((m = t.match(/^\+(\d+) to (?:Strength|all Attributes)(?: and (?:Dexterity|Intelligence))?$/)) || (m = t.match(/^\+(\d+) to (?:Dexterity|Intelligence) and Strength$/))) { P.life += Math.floor(+m[1] / 2); }
+      else if ((m = t.match(/^([+-]\d+)% to (Fire|Cold|Lightning) Resistance$/))) { P.ele += +m[1]; used.ele.push(r); }
+      else if ((m = t.match(/^([+-]\d+)% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances$/))) { P.ele += 2 * m[1]; used.ele.push(r); }
+      else if ((m = t.match(/^([+-]\d+)% to all Elemental Resistances$/))) { P.ele += 3 * m[1]; used.ele.push(r); }
+      else if ((m = t.match(/^([+-]\d+)% to (Fire|Cold|Lightning) and Chaos Resistances$/))) { P.ele += +m[1]; P.chaos += +m[1]; used.ele.push(r); used.chaos.push(r); }
+      else if ((m = t.match(/^([+-]\d+)% to Chaos Resistance$/))) { P.chaos += +m[1]; used.chaos.push(r); } });
+    const ps = [];
+    const pid = (text, fb) => TS && TS.s.p && TS.s.p[text] ? 'pseudo.' + TS.s.p[text] : fb;
+    if (used.life.length) ps.push({ text: `+${P.life} total maximum Life`, kind: 'p', id: pid('+# total maximum Life', 'pseudo.pseudo_total_life'), value: P.life, min: Math.floor(P.life * 0.9), on: o.rarity !== 'unique' });
+    if (used.ele.length > 1 || (used.ele.length && /all Elemental|Resistances$/.test(used.ele[0].text))) ps.push({ text: `+${P.ele}% total Elemental Resistance`, kind: 'p', id: pid('+#% total Elemental Resistance', 'pseudo.pseudo_total_elemental_resistance'), value: P.ele, min: Math.floor(P.ele * 0.9), on: o.rarity !== 'unique' });
+    if (used.chaos.length > 1) ps.push({ text: `+${P.chaos}% total to Chaos Resistance`, kind: 'p', id: pid('+#% total to Chaos Resistance', 'pseudo.pseudo_total_chaos_resistance'), value: P.chaos, min: Math.floor(P.chaos * 0.9), on: o.rarity !== 'unique' });
+    // lines folded into a ticked pseudo total start unticked, as on the trade site
+    if (ps.some((x) => /Life/.test(x.text))) used.life.forEach((r) => { r.on = false; });
+    if (ps.some((x) => /Elemental/.test(x.text))) used.ele.forEach((r) => { r.on = false; });
+    if (ps.some((x) => /Chaos/.test(x.text))) used.chaos.forEach((r) => { if (!/Fire|Cold|Lightning/.test(r.text)) r.on = false; });
+    return ps.concat(rows);
+  }
+  function pcQuery(o, rows, misc) {
+    const query = { status: { option: misc.online ? 'online' : 'any' } }, filters = {};
+    if (o.rarity === 'unique' && o.name) { query.name = o.name; if (o.base) query.type = o.base; }
+    else if (misc.base && o.base) query.type = o.base;
+    else if (o.cls && PC_CLASS[o.cls]) filters.type_filters = { filters: { category: { option: PC_CLASS[o.cls] } } };
+    if (o.rarity !== 'unique') { filters.type_filters = filters.type_filters || { filters: {} }; filters.type_filters.filters.rarity = { option: 'nonunique' }; }
+    const mf = {};
+    if (misc.ilvl && o.ilvl) mf.ilvl = { min: o.ilvl };
+    if (misc.corrupted) mf.corrupted = { option: o.corrupted ? 'true' : 'false' };
+    if (misc.infl) o.influences.forEach((k) => { mf[k + '_item'] = { option: 'true' }; });
+    if (Object.keys(mf).length) filters.misc_filters = { filters: mf };
+    if (misc.links && o.links >= 5) filters.socket_filters = { filters: { links: { min: o.links } } };
+    if (Object.keys(filters).length) query.filters = filters;
+    const st = rows.filter((r) => r.on && r.id).map((r) => ({ id: r.id, ...(r.min != null && !Number.isNaN(r.min) ? { value: { min: r.min } } : {}) }));
+    if (st.length) query.stats = [{ type: 'and', filters: st }];
+    return query;
+  }
+  const pcCur = (a, c) => { const n = d3.format(',.4~f')(a); return c === 'divine' ? n + ' div' : c === 'chaos' ? n + 'c' : n + ' ' + c; };
+  const pcAgo = (t) => { const h = (Date.now() - Date.parse(t)) / 36e5; return !t || Number.isNaN(h) ? '' : h < 1 ? Math.max(1, Math.round(h * 60)) + 'm ago' : h < 48 ? Math.round(h) + 'h ago' : Math.round(h / 24) + 'd ago'; };
+  async function openPriceCheck(src, league) {
+    hideTip(); lastFocus = document.activeElement;
+    const TS = await loadTradeStats(), lg = league || (M && M.league) || 'Standard';
+    const body = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
+    const closeBtn = el('button', { class: 'btn2 x', type: 'button', 'aria-label': 'Close price check', text: '✕', onclick: closeDrawer });
+    const d = el('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Price check' }, closeBtn, body);
+    $('#drawerHost').replaceChildren(el('div', { class: 'scrim', onclick: closeDrawer }), d); document.body.style.overflow = 'hidden';
+    const pasteView = (err) => { const ta = el('textarea', { class: 'pcpaste', placeholder: 'In game, hover an item and press Ctrl+C, then paste it here (Ctrl+V).', 'aria-label': 'Item text' });
+      const go = () => { const o = pcParse(ta.value); if (o) show(o); else pasteView('That does not look like item text copied from the game. Hover the item in game, press Ctrl+C, then paste.'); };
+      ta.addEventListener('paste', () => setTimeout(go, 0));
+      body.replaceChildren(...[el('div', {}, el('div', { class: 'mut', style: 'font-size:12px', text: 'Price check · ' + lg }), el('h2', { text: 'Paste an item' })), ta,
+        err ? el('div', { class: 'note', style: 'color:var(--dn)', text: err }) : null, el('div', {}, el('button', { class: 'btn', type: 'button', text: 'Price check', onclick: go }))].filter(Boolean));
+      ta.focus(); };
+    function show(o) {
+      const rows = pcRows(o, TS), misc = { online: true, base: o.rarity !== 'unique' && !!o.base, ilvl: o.rarity !== 'unique' && o.ilvl >= 82 && /jewel|Jewel/.test(o.base + (o.cls || '')) === false, corrupted: o.corrupted, infl: true, links: o.links >= 5 };
+      const res = el('div', { class: 'pcres' }), tradeA = el('a', { class: 'btn2', target: '_blank', rel: 'noopener noreferrer', text: 'Open on trade site ↗' });
+      const url = () => `https://www.pathofexile.com/trade/search/${encodeURIComponent(lg)}?q=${encodeURIComponent(JSON.stringify({ query: pcQuery(o, rows, misc) }))}`;
+      const refresh = () => { tradeA.href = url(); };
+      const rowEl = (r) => { const cb = el('input', { type: 'checkbox', ...(r.on ? { checked: '' } : {}), ...(r.id ? {} : { disabled: '' }), 'aria-label': 'Use ' + r.text });
+        const num = r.id && r.min != null ? el('input', { type: 'number', value: String(r.min), 'aria-label': 'Minimum for ' + r.text, oninput: (e) => { r.min = e.target.value === '' ? null : +e.target.value; refresh(); } }) : el('span');
+        const row = el('label', { class: 'pcrow' + (r.id ? (r.on ? '' : ' off') : ' na'), title: r.id ? '' : 'The trade site has no filter for this line' }, cb,
+          el('span', { class: 'tx' }, r.text, PC_TAG[r.kind] ? el('span', { class: 'tg', text: PC_TAG[r.kind] }) : r.kind === 'p' ? el('span', { class: 'tg', text: 'total' }) : null), num);
+        cb.addEventListener('change', () => { r.on = cb.checked; row.classList.toggle('off', !r.on); refresh(); });
+        return row; };
+      const mk = (k, label, show_ = true) => show_ ? el('label', {}, el('input', { type: 'checkbox', ...(misc[k] ? { checked: '' } : {}), onchange: (e) => { misc[k] = e.target.checked; refresh(); } }), label) : null;
+      const search = async () => {
+        res.replaceChildren(el('p', { class: 'cap', text: 'Searching the trade site…' }));
+        try {
+          if (!IMPORT_API) throw new Error('Price checks are still being set up.');
+          const r = await fetch(IMPORT_API + '/trade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ league: lg, query: pcQuery(o, rows, misc) }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.message || 'The price check failed. Try again, or open it on the trade site.');
+          if (!j.listings.length) { res.replaceChildren(el('p', { class: 'cap', text: 'No listings match. Untick some filters or lower the minimums and try again.' })); return; }
+          const dr = divRate(), toC = (x) => x.currency === 'divine' ? x.amount * dr : x.currency === 'chaos' ? x.amount : null;
+          const cs = j.listings.map(toC).filter((x) => x != null), med = cs.length ? d3.median(cs) : null;
+          res.replaceChildren(el('p', { class: 'cap', text: `${d3.format(',')(j.total)} listed · cheapest ${pcCur(j.listings[0].amount, j.listings[0].currency)}${med != null ? ' · middle of the 10 cheapest ' + fmtP(med) : ''}` }),
+            el('table', {}, el('tbody', {}, ...j.listings.map((x) => el('tr', {}, el('td', { class: 'n', text: pcCur(x.amount, x.currency) }), el('td', { class: 'mut', text: x.account || '' }),
+              el('td', { class: 'mut', style: 'text-align:right;font-size:12px', text: (x.corrupted ? 'corrupted · ' : '') + (x.ilvl ? 'ilvl ' + x.ilvl + ' · ' : '') + pcAgo(x.indexed) }))))),
+            el('p', { class: 'cap', text: 'Asking prices from the official trade site, cheapest first. Some may be price-fixing; check a few.' }));
+        } catch (e) { res.replaceChildren(el('p', { class: 'note', style: 'color:var(--dn)', text: e.message })); }
+      };
+      refresh();
+      body.replaceChildren(...[
+        el('div', {}, el('div', { class: 'mut', style: 'font-size:12px', text: ['Price check', lg, o.rarity, o.ilvl ? 'ilvl ' + o.ilvl : null].filter(Boolean).join(' · ') }),
+          el('h2', { text: o.name || o.magicName || o.base || 'Item' }), o.name && o.base ? el('div', { class: 'mut', text: o.base }) : null),
+        TS ? null : el('p', { class: 'note', style: 'color:var(--accent)', text: 'The trade stat list did not load, so mods cannot be searched. The base type search still works.' }),
+        el('div', { class: 'pcmisc' }, mk('online', 'Online only'), mk('base', 'Same base', o.rarity !== 'unique' && !!o.base), mk('ilvl', `Item level ≥ ${o.ilvl}`, !!o.ilvl && o.rarity !== 'unique'),
+          mk('corrupted', o.corrupted ? 'Corrupted' : 'Not corrupted'), mk('infl', 'Influence: ' + o.influences.join(', '), o.influences.length > 0), mk('links', o.links + ' links', o.links >= 5)),
+        el('div', {}, el('div', { class: 'pcsec', text: 'Mods · tick what matters, minimums start at 90%' }), ...rows.map(rowEl)),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, el('button', { class: 'btn', type: 'button', text: 'Show prices here', onclick: search }), tradeA,
+          el('button', { class: 'btn2', type: 'button', text: 'Paste another', onclick: () => pasteView() })), res].filter(Boolean));
+      closeBtn.focus();
+    }
+    if (src) show(pcFromItem(src)); else pasteView();
   }
 
   // ---- passive tree (GGG's official export, compacted by scripts/tree.py into tree/tree.json)

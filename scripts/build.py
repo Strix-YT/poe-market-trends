@@ -656,6 +656,43 @@ def build_info(recs, market):
     return out
 
 
+# ----------------------------------------------------------------------------- trade stat list (price check)
+
+TRADE_STATS_URL = "https://www.pathofexile.com/api/trade/data/stats"
+TRADE_GROUPS = {"pseudo": "p", "explicit": "e", "implicit": "i", "fractured": "f", "crafted": "c", "enchant": "n", "scourge": "s", "crucible": "u"}
+
+
+def trade_stats(prev_url):
+    """The official trade site's stat list, compacted to {group: {template text: stat id}} so the price check can
+    turn an item's mod lines into trade filters. Taken from GGG at most once a day; otherwise the deployed copy is kept."""
+    prev = {}
+    if prev_url:
+        try:
+            prev = get(prev_url + f"?t={int(time.time())}", tries=2)
+        except Exception as e:
+            print(f"note: no previous trade stats ({e})", file=sys.stderr)
+    fresh = prev.get("at") and time.time() - prev["at"] < 86400 and prev.get("s")
+    if fresh:
+        return prev
+    try:
+        j = get(TRADE_STATS_URL)
+        out = {"at": int(time.time()), "s": {}}
+        for g in j["result"]:
+            k = TRADE_GROUPS.get(g["id"])
+            if not k:
+                continue
+            d = out["s"].setdefault(k, {})
+            for e in g["entries"]:
+                if "option" in e:
+                    continue
+                d.setdefault(e["text"], e["id"].split(".", 1)[1])
+        print(f"trade stats: {sum(len(v) for v in out['s'].values())} lines")
+        return out
+    except Exception as e:
+        print(f"warn: trade stats unavailable ({e}); keeping the previous copy", file=sys.stderr)
+        return prev or None
+
+
 if __name__ == "__main__":
     out_dir = sys.argv[1] if len(sys.argv) > 1 else "site/data"
     os.makedirs(out_dir, exist_ok=True)
@@ -710,6 +747,10 @@ if __name__ == "__main__":
             json.dump(icons, fh, ensure_ascii=False, separators=(",", ":"))
         miss = [it for it in market["items"] if re.sub(r" #\d+$", "", it["n"]) not in icons]
         print(f"icons: {len(icons)}; missing {len(miss)}: {dict(Counter(it['c'] for it in miss))} e.g. {[it['n'] for it in miss[:8]]}")
+    ts = None if len(sys.argv) > 2 else trade_stats(os.environ.get("PREV_TRADE_STATS_URL", ""))
+    if ts:
+        with open(f"{out_dir}/trade-stats.json", "w") as fh:
+            json.dump(ts, fh, ensure_ascii=False, separators=(",", ":"))
     with open(f"{out_dir}/hourly.json", "w") as fh:
         json.dump({"generatedAt": market["generatedAt"], "fxv": FX_VERSION, "nj": nj, "fx": fx}, fh, separators=(",", ":"))
     c = Counter((it["g"], it["sig"]) for it in market["items"])
