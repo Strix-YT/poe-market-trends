@@ -1321,19 +1321,46 @@ const PAGE_BUILD = '__BUILD__';
   }
   const prop = (it, n) => { const p = (it.properties || []).find((x) => x.name === n); return p && p.values && p.values[0] ? String(p.values[0][0]).replace(/[^\d]/g, '') : ''; };
 
-  async function findChars() {
+  // saved characters: an hourly job (scripts/chars.py) fetches the Popular accounts and data/accounts.txt, so those open
+  // without asking GGG. Anything else, or "Fetch latest", goes live through the import worker.
+  let SAVED;
+  async function loadSaved() { if (SAVED === undefined) { try { SAVED = await fetch('data/chars/index.json?t=' + (M ? M.generatedAt : Date.now()), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null); } catch (e) { SAVED = null; } } return SAVED; }
+  const savedAcct = (a) => { const acc = SAVED && SAVED.accounts; if (!acc) return null; const k = Object.keys(acc).find((x) => x.toLowerCase() === a.toLowerCase()); return k ? { acct: k, ...acc[k] } : null; };
+  const ago = (t) => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+  // the "saved … · Fetch latest" line under the search box
+  function srcNote() {
+    const msg = $('#bldMsg'), parts = [];
+    if (B.src && B.src.chars) parts.push(`Character list saved ${ago(B.src.chars)}`);
+    if (B.src && B.src.char) parts.push(`${B.sel}'s gear saved ${ago(B.src.char)}`);
+    if (!parts.length) { if (B.staleNote) msg.textContent = B.staleNote; return; }
+    const live = el('button', { class: 'btn2', type: 'button', style: 'margin-left:8px', text: '↻ Fetch latest', title: 'Ask Path of Exile for the current version now',
+      onclick: async () => { const name = B.sel; await findChars(true); if (name && (B.chars || []).some((c) => c.name === name)) loadChar(name, true); } });
+    msg.replaceChildren(parts.join(' · ') + '.', live);
+  }
+  async function findChars(live) {
     const acct = $('#bldAcct').value.trim().replace(/\s+/g, ''), msg = $('#bldMsg');
     if (!/^[^#]{2,40}#\d{4}$/.test(acct)) { msg.textContent = 'Enter the account name with its #1234 tag, e.g. Name#1234.'; return; }
-    msg.textContent = 'Looking up ' + acct + '…'; $('#bldChars').replaceChildren(); $('#bldChar').replaceChildren(); B.sel = null; B.data = null;
-    try { B.chars = await api('/characters', { account: acct }); B.acct = acct; B.league = null; if (B.staleNote) setTimeout(() => { $('#bldMsg').textContent = B.staleNote; }, 0);
-      B.recent = [acct, ...B.recent.filter((a) => a.toLowerCase() !== acct.toLowerCase())]; bsave();
-      msg.textContent = ''; renderBuilds();
+    msg.textContent = 'Looking up ' + acct + '…'; $('#bldChars').replaceChildren(); $('#bldChar').replaceChildren(); B.sel = null; B.data = null; B.src = {};
+    try {
+      const sv = live === true ? null : (await loadSaved(), savedAcct(acct));
+      if (sv) { B.chars = sv.chars; B.acct = sv.acct; B.src.chars = sv.at; B.staleNote = ''; }
+      else { B.chars = await api('/characters', { account: acct }); B.acct = acct; }
+      B.league = null;
+      B.recent = [B.acct, ...B.recent.filter((a) => a.toLowerCase() !== B.acct.toLowerCase())]; bsave();
+      msg.textContent = ''; renderBuilds(); srcNote();
     } catch (e) { B.chars = null; msg.textContent = e.message; }
   }
-  async function loadChar(name) {
-    B.sel = name; B.data = null; B.open.clear(); renderBuilds();
+  async function loadChar(name, live) {
+    B.sel = name; B.data = null; B.open.clear(); if (B.src) delete B.src.char; renderBuilds();
     const host = $('#bldChar'); host.replaceChildren(el('div', { class: 'empty', text: 'Importing ' + name + '…' }));
-    try { B.data = await api('/character', { account: B.acct, name }); renderBuilds(); host.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    try {
+      const sv = live === true ? null : savedAcct(B.acct), f = sv && sv.saved && sv.saved[name];
+      let d = null;
+      if (f) { try { d = await fetch(`data/chars/c/${f.f}.json`).then((r) => r.ok ? r.json() : null); } catch (e) { d = null; } }
+      if (d) { B.src = B.src || {}; B.src.char = f.at; B.staleNote = ""; } else d = await api('/character', { account: B.acct, name });
+      if (B.sel !== name) return;
+      B.data = d; renderBuilds(); srcNote(); host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     catch (e) { host.replaceChildren(el('div', { class: 'empty', text: e.message })); }
   }
   const openAcct = (a) => { if (narrow() && B.sideOpen) setSide(false); $('#bldAcct').value = a; return findChars(); };

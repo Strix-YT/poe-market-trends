@@ -38,7 +38,13 @@ jobs:
         with:
           ref: pastfx
           path: site/data/pastfx
-      - run: rm -rf site/data/curves/.git site/data/pastfx/.git site/data/pastfx/cache
+      - name: Saved characters (Builds tab)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: chars
+          path: site/data/chars
+      - run: rm -rf site/data/curves/.git site/data/pastfx/.git site/data/pastfx/cache site/data/chars/.git
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
