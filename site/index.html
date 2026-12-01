@@ -141,6 +141,9 @@ button.bav{border:1px solid transparent;cursor:pointer;padding:0;font-family:inh
 .bcard input{flex:1;min-width:0;background:none;border:0;color:var(--fg);font:inherit;font-size:13px;outline:none}
 .bsec{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 0}
 .brec{background:none;border:0;text-align:left;color:var(--fg2);padding:5px 6px;font-family:var(--mono);font-size:12px;cursor:pointer;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brec:hover{background:var(--panel2);color:var(--accent)}
+.bstabs{display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px}
+.bstabs button{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:5px 6px;border-radius:4px;cursor:pointer}
+.bstabs button[aria-selected=true]{background:var(--panel2);color:var(--fg)}
 .bsempty{font-size:12px;color:var(--muted);line-height:1.5;margin:4px 2px}
 .bscrim{display:none}
 @media (max-width:720px){.bldmain{padding:16px 14px 40px}
@@ -1288,7 +1291,7 @@ const PAGE_BUILD = '__BUILD__';
   const narrow = () => matchMedia('(max-width:720px)').matches;
   // side panel: open/closed is remembered; first visit opens it on wide screens only. On phones it opens as an overlay.
   B.sideOpen = B.side ? B.side === 'open' && !narrow() : !narrow();
-  const bsave = () => { try { localStorage.setItem('em-builds', JSON.stringify({ recent: B.recent.slice(0, 6), marks: B.marks.map(({ editing, ...m }) => m), side: B.sideOpen ? 'open' : 'closed' })); } catch (e) {} };
+  const bsave = () => { try { localStorage.setItem('em-builds', JSON.stringify({ recent: B.recent.slice(0, 6), marks: B.marks.map(({ editing, ...m }) => m), side: B.sideOpen ? 'open' : 'closed', sideTab: B.sideTab })); } catch (e) {} };
   const setSide = (open) => { B.sideOpen = open; bsave(); renderSide(); if (open && narrow()) { const b = $('#bldSide .bstog'); if (b) b.focus(); } };
   const isMarked = (a) => B.marks.some((m) => m.acct.toLowerCase() === (a || '').toLowerCase());
   function toggleMark(a) { if (isMarked(a)) B.marks = B.marks.filter((m) => m.acct.toLowerCase() !== a.toLowerCase()); else B.marks.push({ acct: a, label: '', last: B.snap && B.snap.acct === a ? B.snap.last : undefined }); bsave(); renderBuilds(); }
@@ -1340,6 +1343,12 @@ const PAGE_BUILD = '__BUILD__';
     if (m.last && B.acct === m.acct && (B.chars || []).some((c) => c.name === m.last.c)) loadChar(m.last.c);
   }
   const mName = (m) => m.label || m.acct.replace(/#\d+$/, '');
+  // well-known PoE 1 streamers and build creators: accounts as linked to their Twitch on poe.ninja's Streamers page
+  const STREAMERS = [['Zizaran', 'Zizaran#6796'], ['Mathil', 'Mathil#3128'], ['Pohx', 'Pohx#1588'], ['Fubgun', 'fubgun#1755'], ['Palsteron', 'Palsteron#4374'],
+    ['Goratha', 'Goratha#2898'], ['Tytykiller', 'Tytykiller#6866'], ['Ventrua', 'Ventrua#4384'], ['Ghazzy', 'Ghazzy#0404'], ['Empyrian', 'Empyrian#4298'],
+    ['Steelmage', 'Steelmage#5874'], ['CaptainLance9', 'CaptainLance9#7822'], ['ds_lily', 'dslily#1229'], ['Alkaizer', 'AlkaizerX#7789'], ['Crouching_Tuna', 'Crouching_Tuna#1733'],
+    ['Ruetoo', 'RueRue#0023'], ['Jungroan', 'Jezie#4328'], ['Imexile', 'nickexile11#5507'], ['SpicySushi', 'TwitchTVSpicysushi#7614']];
+  B.sideTab = (() => { try { return JSON.parse(localStorage.getItem('em-builds') || '{}').sideTab === 'streamers' ? 'streamers' : 'mine'; } catch (e) { return 'mine'; } })();
   function markCard(m) {
     const on = B.acct.toLowerCase() === m.acct.toLowerCase(), av = el('span', { class: 'bav', 'aria-hidden': 'true', text: mName(m).charAt(0) });
     if (m.editing) {
@@ -1368,11 +1377,21 @@ const PAGE_BUILD = '__BUILD__';
         ...B.marks.map((m) => el('button', { class: 'bav' + (B.acct.toLowerCase() === m.acct.toLowerCase() ? ' on' : ''), type: 'button', title: mName(m) + ' · ' + m.acct, 'aria-label': 'Open ' + m.acct, text: mName(m).charAt(0), onclick: () => openMark(m) })));
       return;
     }
+    const tab = (k, label) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(B.sideTab === k), onclick: () => { B.sideTab = k; bsave(); renderSide(); } }, label);
+    const streamerCard = ([name, acct]) => { const on = B.acct.toLowerCase() === acct.toLowerCase(), mk = isMarked(acct);
+      return el('div', { class: 'bcard' + (on ? ' on' : '') },
+        el('button', { class: 'go', type: 'button', title: 'Open ' + acct, onclick: () => openAcct(acct) }, el('span', { class: 'bav', 'aria-hidden': 'true', text: name.charAt(0) }),
+          el('span', { class: 'tx' }, el('b', { text: name }), el('span', { text: acct }))),
+        el('span', { class: 'ics' }, el('button', { class: 'ic', type: 'button', style: mk ? 'opacity:1;color:var(--accent)' : '', title: mk ? 'In your bookmarks' : 'Add to your bookmarks',
+          'aria-label': (mk ? 'Remove ' : 'Bookmark ') + name, text: mk ? '★' : '☆', onclick: () => { if (!mk) { toggleMark(acct); const m = B.marks.find((x) => x.acct === acct); if (m) { m.label = name; bsave(); renderSide(); } } else toggleMark(acct); } }))); };
     host.replaceChildren(
       el('div', { class: 'bshead' }, el('span', { class: 'acc', 'aria-hidden': 'true', text: '★' }), 'Bookmarks', el('span', { class: 'ct', text: String(n) }),
         el('button', { class: 'bstog', type: 'button', title: 'Hide bookmarks', 'aria-label': 'Hide bookmarks', 'aria-expanded': 'true', style: 'margin-left:auto', text: '‹', onclick: () => setSide(false) })),
-      ...(n ? B.marks.map(markCard) : [el('p', { class: 'bsempty', text: 'Look up an account, then press ☆ Bookmark to keep it here with its gear value.' })]),
-      ...(rec.length ? [el('div', { class: 'bsec', text: 'Recent' }), ...rec.map((a) => el('button', { class: 'brec', type: 'button', title: 'Open ' + a, text: a, onclick: () => openAcct(a) }))] : []));
+      el('div', { class: 'bstabs', role: 'tablist', 'aria-label': 'Bookmark lists' }, tab('mine', 'Mine'), tab('streamers', 'Streamers')),
+      ...(B.sideTab === 'streamers'
+        ? [el('p', { class: 'bsempty', text: 'Popular streamers and build creators. ☆ adds one to your bookmarks.' }), ...STREAMERS.map(streamerCard)]
+        : [...(n ? B.marks.map(markCard) : [el('p', { class: 'bsempty', text: 'Look up an account, then press ☆ Bookmark to keep it here with its gear value.' })]),
+          ...(rec.length ? [el('div', { class: 'bsec', text: 'Recent' }), ...rec.map((a) => el('button', { class: 'brec', type: 'button', title: 'Open ' + a, text: a, onclick: () => openAcct(a) }))] : [])]));
   }
   $('#bldScrim').addEventListener('click', () => setSide(false));
   $('#pcPaste').addEventListener('click', () => openPriceCheck(null));
