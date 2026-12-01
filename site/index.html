@@ -184,6 +184,8 @@ button.bav{border:1px solid transparent;cursor:pointer;padding:0;font-family:inh
 .pcmisc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--fg2)}.pcmisc label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}.pcmisc input{accent-color:var(--accent);margin:0}
 .pcres table{width:100%;border-collapse:collapse;font-size:13px}.pcres td{padding:5px 4px;border-bottom:1px solid var(--line)}.pcres td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
 .pcpaste{width:100%;min-height:200px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;color:var(--fg);font-family:var(--mono);font-size:12px;padding:10px;resize:vertical}
+.itags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.itag{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;line-height:1.5;white-space:nowrap}
+.itag.none{color:var(--dim);border-color:var(--line2)}
 .ccol{display:flex;flex-direction:column;gap:14px;min-width:0}
 .cpage{display:grid;grid-template-columns:auto minmax(260px,1fr) minmax(280px,360px);gap:14px;align-items:start}
 @media (max-width:1100px){.cpage{grid-template-columns:auto 1fr}.cpage .val{grid-column:1/-1}}
@@ -1398,6 +1400,20 @@ const PAGE_BUILD = '__BUILD__';
   }
   // GGG sends mods either as plain strings or as {description: ...}
   const modText = (t) => typeof t === 'string' ? t : t && (t.description || t.text || '') || '';
+  // influence and other item states as small coloured tags; items without one of the six influences say so
+  const INFL_TAG = { shaper: ['Shaper', '#5b9bd5'], elder: ['Elder', '#9a7bd6'], crusader: ['Crusader', '#e8c547'], redeemer: ['Redeemer', '#7ec4e8'], hunter: ['Hunter', '#6fbf5a'], warlord: ['Warlord', '#e07b3a'] };
+  function itemTags(f) {
+    const t = (txt, col) => el('span', { class: 'itag', style: 'color:' + col, text: txt });
+    const out = (f.influences || []).filter((k) => INFL_TAG[k]).map((k) => t(INFL_TAG[k][0], INFL_TAG[k][1]));
+    if (f.searing) out.push(t('Searing Exarch', '#ff8f5a')); if (f.tangled) out.push(t('Eater of Worlds', '#79d6b8'));
+    if (!out.length && f.showNone) out.push(el('span', { class: 'itag none', text: 'No influence' }));
+    if (f.fractured) out.push(t('Fractured', '#a29162')); if (f.synthesised) out.push(t('Synthesised', '#b39ddb'));
+    if (f.corrupted) out.push(t('Corrupted', '#e05555')); if (f.mirrored) out.push(t('Mirrored', '#9ad'));
+    return out.length ? el('div', { class: 'itags' }, ...out) : null;
+  }
+  const itemFlags = (it) => ({ influences: PC_INFL_KEYS.filter((k) => it.influences && it.influences[k]), searing: !!it.searing, tangled: !!it.tangled,
+    fractured: !!(it.fractured || (it.fracturedMods && it.fracturedMods.length)), synthesised: !!(it.synthesised || /^Synthesised /.test(it.typeLine || '')), corrupted: !!it.corrupted, mirrored: !!(it.duplicated || it.mirrored) });
+  const PC_INFL_KEYS = ['shaper', 'elder', 'crusader', 'redeemer', 'hunter', 'warlord'];
   function itemTip(it) {
     const r = rarity(it), kind = r === 'unique' ? 'u' : r === 'gem' ? 'card' : 'cur';
     const parts = [];
@@ -1409,7 +1425,8 @@ const PAGE_BUILD = '__BUILD__';
     if (it.flavourText && it.flavourText.length) parts.push([el('div', { class: 'fl', text: it.flavourText.join('').replace(/\r/g, '') })]);
     const bd = el('div', { class: 'bd' }); parts.forEach((g, k) => { if (k) bd.append(el('div', { class: 'sep' })); bd.append(...g); });
     return el('div', { class: 'ptip ' + kind, style: r === 'rare' ? '--k:#ffff77' : r === 'magic' ? '--k:#8888ff' : '' },
-      el('div', { class: 'hd' }, it.name ? el('div', { class: 'n', text: it.name }) : null, el('div', { class: it.name ? 'b' : 'n', text: it.typeLine })), bd);
+      el('div', { class: 'hd' }, it.name ? el('div', { class: 'n', text: it.name }) : null, el('div', { class: it.name ? 'b' : 'n', text: it.typeLine }),
+        r !== 'gem' ? itemTags({ ...itemFlags(it), corrupted: false, showNone: r === 'rare' || r === 'magic' || r === 'normal' }) : null), bd);
   }
   // floating tooltip for items (hover on desktop, tap on touch)
   let ftip = null;
@@ -1737,7 +1754,7 @@ const PAGE_BUILD = '__BUILD__';
       lines.push({ text: cleanStat(x).trim(), kind: kind === 'e' && fl.fractured ? 'f' : kind === 'e' && fl.crafted ? 'c' : kind }); })));
     const local = (it.properties || []).some((x) => /^(Armour|Evasion Rating|Energy Shield|Ward|Attacks per Second|Chance to Block|Physical Damage)$/.test(x.name));
     return { name: it.name || '', base: it.baseType || it.typeLine || '', rarity: rarity(it), ilvl: it.ilvl || 0, corrupted: !!it.corrupted, links: linksOf(it),
-      influences: PC_INFL.filter((k) => it.influences && it.influences[k]), lines, local, cls: null, cat: pcCategory(it) };
+      influences: PC_INFL.filter((k) => it.influences && it.influences[k]), lines, local, cls: null, cat: pcCategory(it), flags: itemFlags(it) };
   }
   function pcParse(txt) {
     const blocks = txt.replace(/\r/g, '').split(/\n-{4,}\n/).map((b) => b.split('\n').map((x) => x.trim()).filter(Boolean));
@@ -1756,12 +1773,15 @@ const PAGE_BUILD = '__BUILD__';
       b.forEach((x) => {
         if (x === 'Corrupted') { o.corrupted = true; return; }
         const inf = x.match(/^(Shaper|Elder|Crusader|Redeemer|Hunter|Warlord) Item$/); if (inf) { o.influences.push(inf[1].toLowerCase()); return; }
-        if (/^\{.*\}$/.test(x) || /^(Unidentified|Mirrored|Split|Fractured Item|Synthesised Item|Searing Exarch Item|Eater of Worlds Item)$/.test(x)) return;
+        if (x === 'Searing Exarch Item') { o.searing = true; return; } if (x === 'Eater of Worlds Item') { o.tangled = true; return; }
+        if (x === 'Fractured Item') { o.fractured = true; return; } if (x === 'Synthesised Item') { o.synthesised = true; return; } if (x === 'Mirrored') { o.mirrored = true; return; }
+        if (/^\{.*\}$/.test(x) || /^(Unidentified|Split)$/.test(x)) return;
         let kind = 'e', t = x;
         const m = x.match(/^(.*) \((implicit|crafted|enchant|fractured|scourge|crucible)\)$/); if (m) { t = m[1]; kind = { implicit: 'i', crafted: 'c', enchant: 'n', fractured: 'f', scourge: 's', crucible: 'u' }[m[2]]; }
         if (!/\d|^[A-Z][a-z]+ .*/.test(t)) return;
         if (o.rarity === 'unique' && !m && !/\d/.test(t)) return;   // flavour text
         o.lines.push({ text: t, kind }); }); });
+    o.flags = { influences: o.influences, searing: !!o.searing, tangled: !!o.tangled, fractured: !!o.fractured || o.lines.some((l) => l.kind === 'f'), synthesised: !!o.synthesised, corrupted: o.corrupted, mirrored: !!o.mirrored };
     return o;
   }
   // build the filter rows: pseudo totals first (ticked), then each mod line
@@ -1840,10 +1860,11 @@ const PAGE_BUILD = '__BUILD__';
       refresh();
       body.replaceChildren(...[
         el('div', {}, el('div', { class: 'mut', style: 'font-size:12px', text: ['Price check', lg, o.rarity, o.ilvl ? 'ilvl ' + o.ilvl : null].filter(Boolean).join(' · ') }),
-          el('h2', { text: o.name || o.magicName || o.base || 'Item' }), o.name && o.base ? el('div', { class: 'mut', text: o.base }) : null),
+          el('h2', { text: o.name || o.magicName || o.base || 'Item' }), o.name && o.base ? el('div', { class: 'mut', text: o.base }) : null,
+          itemTags({ ...(o.flags || {}), showNone: o.rarity !== 'unique' })),
         TS ? null : el('p', { class: 'note', style: 'color:var(--accent)', text: 'The trade stat list did not load, so mods cannot be searched. The base type search still works.' }),
         el('div', { class: 'pcmisc' }, mk('online', 'Online only'), mk('cat', 'Only ' + (PC_CAT_NAME[o.cat] || '').toLowerCase(), !!o.cat), mk('base', 'Same base', o.rarity !== 'unique' && !!o.base), mk('ilvl', `Item level ≥ ${o.ilvl}`, !!o.ilvl && o.rarity !== 'unique'),
-          mk('corrupted', o.corrupted ? 'Corrupted' : 'Not corrupted'), mk('infl', 'Influence: ' + o.influences.join(', '), o.influences.length > 0), mk('links', o.links + ' links', o.links >= 5)),
+          mk('corrupted', o.corrupted ? 'Corrupted' : 'Not corrupted'), mk('infl', 'Same influence (' + o.influences.map((k) => INFL_TAG[k][0]).join(' + ') + ')', o.influences.length > 0), mk('links', o.links + ' links', o.links >= 5)),
         el('div', {}, el('div', { class: 'pcsec', text: 'Mods · tick what matters, minimums start at 90%' }), ...rows.map(rowEl)),
         el('p', { class: 'cap', text: 'Opens the official trade site in a new tab with these filters, using your own login.' }),
         el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, tradeA,
