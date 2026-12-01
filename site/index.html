@@ -1347,7 +1347,8 @@ const PAGE_BUILD = '__BUILD__';
   const STREAMERS = [['Zizaran', 'Zizaran#6796'], ['Mathil', 'Mathil#3128'], ['Pohx', 'Pohx#1588'], ['Fubgun', 'fubgun#1755'], ['Palsteron', 'Palsteron#4374'],
     ['Goratha', 'Goratha#2898'], ['Tytykiller', 'Tytykiller#6866'], ['Ventrua', 'Ventrua#4384'], ['Ghazzy', 'Ghazzy#0404'], ['Empyrian', 'Empyrian#4298'],
     ['Steelmage', 'Steelmage#5874'], ['CaptainLance9', 'CaptainLance9#7822'], ['ds_lily', 'dslily#1229'], ['Alkaizer', 'AlkaizerX#7789'], ['Crouching_Tuna', 'Crouching_Tuna#1733'],
-    ['Ruetoo', 'RueRue#0023'], ['Jungroan', 'Jezie#4328'], ['Imexile', 'nickexile11#5507'], ['SpicySushi', 'TwitchTVSpicysushi#7614']];
+    ['Ruetoo', 'RueRue#0023'], ['Jungroan', 'Jezie#4328'], ['Imexile', 'nickexile11#5507'], ['SpicySushi', 'TwitchTVSpicysushi#7614'],
+    ['CuteDog', 'CuteDog_#0896'], ['bonny31433', 'bonny0629#7454', '中文']];   // third value: stream language when not English
   B.sideTab = (() => { try { return JSON.parse(localStorage.getItem('em-builds') || '{}').sideTab === 'streamers' ? 'streamers' : 'mine'; } catch (e) { return 'mine'; } })();
   function markCard(m) {
     const on = B.acct.toLowerCase() === m.acct.toLowerCase(), av = el('span', { class: 'bav', 'aria-hidden': 'true', text: mName(m).charAt(0) });
@@ -1378,10 +1379,10 @@ const PAGE_BUILD = '__BUILD__';
       return;
     }
     const tab = (k, label) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(B.sideTab === k), onclick: () => { B.sideTab = k; bsave(); renderSide(); } }, label);
-    const streamerCard = ([name, acct]) => { const on = B.acct.toLowerCase() === acct.toLowerCase(), mk = isMarked(acct);
+    const streamerCard = ([name, acct, lang]) => { const on = B.acct.toLowerCase() === acct.toLowerCase(), mk = isMarked(acct);
       return el('div', { class: 'bcard' + (on ? ' on' : '') },
         el('button', { class: 'go', type: 'button', title: 'Open ' + acct, onclick: () => openAcct(acct) }, el('span', { class: 'bav', 'aria-hidden': 'true', text: name.charAt(0) }),
-          el('span', { class: 'tx' }, el('b', { text: name }), el('span', { text: acct }))),
+          el('span', { class: 'tx' }, el('b', { text: name }), el('span', { text: lang ? acct + ' · ' + lang : acct }))),
         el('span', { class: 'ics' }, el('button', { class: 'ic', type: 'button', style: mk ? 'opacity:1;color:var(--accent)' : '', title: mk ? 'In your bookmarks' : 'Add to your bookmarks',
           'aria-label': (mk ? 'Remove ' : 'Bookmark ') + name, text: mk ? '★' : '☆', onclick: () => { if (!mk) { toggleMark(acct); const m = B.marks.find((x) => x.acct === acct); if (m) { m.label = name; bsave(); renderSide(); } } else toggleMark(acct); } }))); };
     host.replaceChildren(
