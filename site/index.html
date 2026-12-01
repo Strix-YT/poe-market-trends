@@ -1343,12 +1343,18 @@ const PAGE_BUILD = '__BUILD__';
     if (m.last && B.acct === m.acct && (B.chars || []).some((c) => c.name === m.last.c)) loadChar(m.last.c);
   }
   const mName = (m) => m.label || m.acct.replace(/#\d+$/, '');
-  // well-known PoE 1 streamers and build creators: accounts as linked to their Twitch on poe.ninja's Streamers page
-  const STREAMERS = [['Zizaran', 'Zizaran#6796'], ['Mathil', 'Mathil#3128'], ['Pohx', 'Pohx#1588'], ['Fubgun', 'fubgun#1755'], ['Palsteron', 'Palsteron#4374'],
-    ['Goratha', 'Goratha#2898'], ['Tytykiller', 'Tytykiller#6866'], ['Ventrua', 'Ventrua#4384'], ['Ghazzy', 'Ghazzy#0404'], ['Empyrian', 'Empyrian#4298'],
-    ['Steelmage', 'Steelmage#5874'], ['CaptainLance9', 'CaptainLance9#7822'], ['ds_lily', 'dslily#1229'], ['Alkaizer', 'AlkaizerX#7789'], ['Crouching_Tuna', 'Crouching_Tuna#1733'],
-    ['Ruetoo', 'RueRue#0023'], ['Jungroan', 'Jezie#4328'], ['Imexile', 'nickexile11#5507'], ['SpicySushi', 'TwitchTVSpicysushi#7614'],
-    ['CuteDog', 'CuteDog_#0896'], ['bonny31433', 'bonny0629#7454', '中文']];   // third value: stream language when not English
+  // popular accounts, in three groups. Streamer accounts are as linked to their Twitch on poe.ninja's Streamers page;
+  // ladder racers are those placing top 10 to level 100 on the official ladders of the last three leagues. [name, account, note]
+  const POPULAR = [
+    ['Streamers and build makers', [['Zizaran', 'Zizaran#6796'], ['Mathil', 'Mathil#3128'], ['Pohx', 'Pohx#1588'], ['Palsteron', 'Palsteron#4374'], ['Goratha', 'Goratha#2898'],
+      ['Tytykiller', 'Tytykiller#6866'], ['Ventrua', 'Ventrua#4384'], ['Empyrian', 'Empyrian#4298'], ['Steelmage', 'Steelmage#5874'], ['CaptainLance9', 'CaptainLance9#7822'],
+      ['ds_lily', 'dslily#1229'], ['Alkaizer', 'AlkaizerX#7789'], ['Crouching_Tuna', 'Crouching_Tuna#1733'], ['Ruetoo', 'RueRue#0023'], ['Jungroan', 'Jezie#4328'],
+      ['Imexile', 'nickexile11#5507'], ['SpicySushi', 'TwitchTVSpicysushi#7614'], ['mbXtreme', 'mbXtreme#1392'], ['Subtractem', 'Subtractem#5924'], ['Nugiyen', 'nugiyen#7787'],
+      ['Quin69', 'Quin69#6212'], ['sirgog', 'sirgog#5608'], ['Woolfio', 'Woolfio0#6438'], ['Oscrix', 'Oscrix#1876'], ['CuteDog', 'CuteDog_#0896'], ['bonny31433', 'bonny0629#7454', '中文 stream']]],
+    ['Currency farmers', [['Fubgun', 'fubgun#1755', 'farming strategies'], ['Ghazzy', 'Ghazzy#0404', 'farming strategies'], ['Waggle', 'Dsfarblarwaggle#7862', 'high-end farming'], ['BigDucks', 'bigducks#1358', 'high-end farming']]],
+    ['Ladder racers', [['Poteitik', 'Poteitik#3151', '1st to 100 · last 3 leagues'], ['heygyus', 'heygyus#0416', '2nd to 100 · last 3 leagues'],
+      ['Brainwar', 'Brainwar#1546', 'top 3 · Mirage, Allflame'], ['Mikle', 'Mikle#3761', 'top 6 · last 3 leagues'], ['elliot1735', 'elliot1735#2647', 'top 6 · Keepers, Mirage'],
+      ['AdryBest', 'AdryBest#6973', 'top 7 · Keepers, Mirage'], ['묵은지김치찜2', '묵은지김치찜2#7878', 'top 9 · last 3 leagues · Korea'], ['sky6195', 'sky6195#3963', 'top 15 · Allflame · 中文']]]];
   B.sideTab = (() => { try { return JSON.parse(localStorage.getItem('em-builds') || '{}').sideTab === 'streamers' ? 'streamers' : 'mine'; } catch (e) { return 'mine'; } })();
   function markCard(m) {
     const on = B.acct.toLowerCase() === m.acct.toLowerCase(), av = el('span', { class: 'bav', 'aria-hidden': 'true', text: mName(m).charAt(0) });
@@ -1379,18 +1385,18 @@ const PAGE_BUILD = '__BUILD__';
       return;
     }
     const tab = (k, label) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(B.sideTab === k), onclick: () => { B.sideTab = k; bsave(); renderSide(); } }, label);
-    const streamerCard = ([name, acct, lang]) => { const on = B.acct.toLowerCase() === acct.toLowerCase(), mk = isMarked(acct);
+    const streamerCard = ([name, acct, note]) => { const on = B.acct.toLowerCase() === acct.toLowerCase(), mk = isMarked(acct);
       return el('div', { class: 'bcard' + (on ? ' on' : '') },
         el('button', { class: 'go', type: 'button', title: 'Open ' + acct, onclick: () => openAcct(acct) }, el('span', { class: 'bav', 'aria-hidden': 'true', text: name.charAt(0) }),
-          el('span', { class: 'tx' }, el('b', { text: name }), el('span', { text: lang ? acct + ' · ' + lang : acct }))),
+          el('span', { class: 'tx' }, el('b', { text: name }), el('span', { text: acct, title: note || '' }), note ? el('span', { text: note }) : null)),
         el('span', { class: 'ics' }, el('button', { class: 'ic', type: 'button', style: mk ? 'opacity:1;color:var(--accent)' : '', title: mk ? 'In your bookmarks' : 'Add to your bookmarks',
           'aria-label': (mk ? 'Remove ' : 'Bookmark ') + name, text: mk ? '★' : '☆', onclick: () => { if (!mk) { toggleMark(acct); const m = B.marks.find((x) => x.acct === acct); if (m) { m.label = name; bsave(); renderSide(); } } else toggleMark(acct); } }))); };
     host.replaceChildren(
       el('div', { class: 'bshead' }, el('span', { class: 'acc', 'aria-hidden': 'true', text: '★' }), 'Bookmarks', el('span', { class: 'ct', text: String(n) }),
         el('button', { class: 'bstog', type: 'button', title: 'Hide bookmarks', 'aria-label': 'Hide bookmarks', 'aria-expanded': 'true', style: 'margin-left:auto', text: '‹', onclick: () => setSide(false) })),
-      el('div', { class: 'bstabs', role: 'tablist', 'aria-label': 'Bookmark lists' }, tab('mine', 'Mine'), tab('streamers', 'Streamers')),
+      el('div', { class: 'bstabs', role: 'tablist', 'aria-label': 'Bookmark lists' }, tab('mine', 'Mine'), tab('streamers', 'Popular')),
       ...(B.sideTab === 'streamers'
-        ? [el('p', { class: 'bsempty', text: 'Popular streamers and build creators. ☆ adds one to your bookmarks.' }), ...STREAMERS.map(streamerCard)]
+        ? [el('p', { class: 'bsempty', text: 'Well-known players to look at. ☆ adds one to your bookmarks.' }), ...POPULAR.flatMap(([title, list]) => [el('div', { class: 'bsec', text: title }), ...list.map(streamerCard)])]
         : [...(n ? B.marks.map(markCard) : [el('p', { class: 'bsempty', text: 'Look up an account, then press ☆ Bookmark to keep it here with its gear value.' })]),
           ...(rec.length ? [el('div', { class: 'bsec', text: 'Recent' }), ...rec.map((a) => el('button', { class: 'brec', type: 'button', title: 'Open ' + a, text: a, onclick: () => openAcct(a) }))] : [])]));
   }
