@@ -431,7 +431,7 @@ td.nm .ico{margin-top:-2px}
   <div class="row" id="bldLeagues" role="group" aria-label="Filter characters by league"></div>
   <div id="bldChars"></div>
   <div id="bldChar"></div>
-  <p class="note">Bookmarks and recent accounts are saved in this browser. Works with public profiles only (pathofexile.com → My Account → Privacy). The account name is case-sensitive and includes the #1234 tag. Gear value counts uniques; click any item, or use "Price check an item", to search the trade site for rares.</p>
+  <p class="note">Bookmarks and recent accounts are saved in this browser. Works with public profiles only (pathofexile.com → My Account → Privacy). The account name is case-sensitive and includes the #1234 tag. Gear value counts uniques; click any item, or use "Price check an item", to search the trade site for it.</p>
   </div>
 </div>
 
@@ -1827,7 +1827,7 @@ const PAGE_BUILD = '__BUILD__';
       ta.focus(); };
     function show(o) {
       const rows = pcRows(o, TS), misc = { online: true, cat: !!o.cat, base: o.rarity !== 'unique' && !!o.base, ilvl: o.rarity !== 'unique' && o.ilvl >= 82 && /jewel|Jewel/.test(o.base + (o.cls || '')) === false, corrupted: o.corrupted, infl: true, links: o.links >= 5 };
-      const res = el('div', { class: 'pcres' }), tradeA = el('a', { class: 'btn2', target: '_blank', rel: 'noopener noreferrer', text: 'Open on trade site ↗' });
+      const res = el('div', { class: 'pcres' }), tradeA = el('a', { class: 'btn', target: '_blank', rel: 'noopener noreferrer', text: 'Search on trade site ↗' });
       const url = () => `https://www.pathofexile.com/trade/search/${encodeURIComponent(lg)}?q=${encodeURIComponent(JSON.stringify({ query: pcQuery(o, rows, misc) }))}`;
       const refresh = () => { tradeA.href = url(); };
       const rowEl = (r) => { const cb = el('input', { type: 'checkbox', ...(r.on ? { checked: '' } : {}), ...(r.id ? {} : { disabled: '' }), 'aria-label': 'Use ' + r.text });
@@ -1837,22 +1837,6 @@ const PAGE_BUILD = '__BUILD__';
         cb.addEventListener('change', () => { r.on = cb.checked; row.classList.toggle('off', !r.on); refresh(); });
         return row; };
       const mk = (k, label, show_ = true) => show_ ? el('label', {}, el('input', { type: 'checkbox', ...(misc[k] ? { checked: '' } : {}), onchange: (e) => { misc[k] = e.target.checked; refresh(); } }), label) : null;
-      const search = async () => {
-        res.replaceChildren(el('p', { class: 'cap', text: 'Searching the trade site…' }));
-        try {
-          if (!IMPORT_API) throw new Error('Price checks are still being set up.');
-          const r = await fetch(IMPORT_API + '/trade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ league: lg, query: pcQuery(o, rows, misc) }) });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(j.message || 'The price check failed. Try again, or open it on the trade site.');
-          if (!j.listings.length) { res.replaceChildren(el('p', { class: 'cap', text: 'No listings match. Untick some filters or lower the minimums and try again.' })); return; }
-          const dr = divRate(), toC = (x) => x.currency === 'divine' ? x.amount * dr : x.currency === 'chaos' ? x.amount : null;
-          const cs = j.listings.map(toC).filter((x) => x != null), med = cs.length ? d3.median(cs) : null;
-          res.replaceChildren(el('p', { class: 'cap', text: `${d3.format(',')(j.total)} listed · cheapest ${pcCur(j.listings[0].amount, j.listings[0].currency)}${med != null ? ' · middle of the 10 cheapest ' + fmtP(med) : ''}` }),
-            el('table', {}, el('tbody', {}, ...j.listings.map((x) => el('tr', {}, el('td', { class: 'n', text: pcCur(x.amount, x.currency) }), el('td', { class: 'mut', text: x.account || '' }),
-              el('td', { class: 'mut', style: 'text-align:right;font-size:12px', text: (x.corrupted ? 'corrupted · ' : '') + (x.ilvl ? 'ilvl ' + x.ilvl + ' · ' : '') + pcAgo(x.indexed) }))))),
-            el('p', { class: 'cap', text: 'Asking prices from the official trade site, cheapest first. Some may be price-fixing; check a few.' }));
-        } catch (e) { res.replaceChildren(el('p', { class: 'note', style: 'color:var(--dn)', text: e.message })); }
-      };
       refresh();
       body.replaceChildren(...[
         el('div', {}, el('div', { class: 'mut', style: 'font-size:12px', text: ['Price check', lg, o.rarity, o.ilvl ? 'ilvl ' + o.ilvl : null].filter(Boolean).join(' · ') }),
@@ -1861,7 +1845,8 @@ const PAGE_BUILD = '__BUILD__';
         el('div', { class: 'pcmisc' }, mk('online', 'Online only'), mk('cat', 'Only ' + (PC_CAT_NAME[o.cat] || '').toLowerCase(), !!o.cat), mk('base', 'Same base', o.rarity !== 'unique' && !!o.base), mk('ilvl', `Item level ≥ ${o.ilvl}`, !!o.ilvl && o.rarity !== 'unique'),
           mk('corrupted', o.corrupted ? 'Corrupted' : 'Not corrupted'), mk('infl', 'Influence: ' + o.influences.join(', '), o.influences.length > 0), mk('links', o.links + ' links', o.links >= 5)),
         el('div', {}, el('div', { class: 'pcsec', text: 'Mods · tick what matters, minimums start at 90%' }), ...rows.map(rowEl)),
-        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, el('button', { class: 'btn', type: 'button', text: 'Show prices here', onclick: search }), tradeA,
+        el('p', { class: 'cap', text: 'Opens the official trade site in a new tab with these filters, using your own login.' }),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, tradeA,
           el('button', { class: 'btn2', type: 'button', text: 'Paste another', onclick: () => pasteView() })), res].filter(Boolean));
       closeBtn.focus();
     }
