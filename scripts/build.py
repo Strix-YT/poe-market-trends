@@ -605,6 +605,12 @@ def attach_hourly(market, fx, nj):
             last = [x for x in arr if x is not None][-1]
             if abs(last / ref - 1) > 0.30:
                 arr, src = nj["s"].get(it["n"]) or [], "nj"
+        if it.get("_div") and src == "fx":
+            # a thin market (PoE 2 Standard) can print Divine hours far outside the week's range: blank those
+            dh = [x for x in market["divine"]["h"] if x is not None]
+            if dh:
+                lo, hi = min(dh) * 0.7, max(dh) * 1.3
+                arr = [x if x is None or lo <= x <= hi else None for x in arr]
         used[src] += 1
         out = {"src": src, "c1": pct(arr, 1), "c6": pct(arr, 6), "c24": pct(arr, 24), "sp": arr[-24:]}
         if src == "fx":
