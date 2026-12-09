@@ -509,6 +509,7 @@ td.nm .ico{margin-top:-2px}
       <input id="tierQ" class="inp" type="search" placeholder="Filter: skill, class…" autocomplete="off" aria-label="Filter the tier list">
     </div>
   </div>
+  <details id="tierLogBox" class="note" hidden><summary>Recent changes</summary><ul id="tierLog"></ul></details>
   <div id="tierBody"><p class="mut">Loading…</p></div>
   <p class="note" id="tierSrc"></p>
 </div>
@@ -1331,7 +1332,11 @@ const PAGE_BUILD = '__BUILD__';
     if (TL === undefined) { try { TL = await fetch(ROOT + 'tierlist.json?t=' + (M ? M.generatedAt : Date.now()), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null); } catch (e) { TL = null; } }
     if (!TL) { host.replaceChildren(el('p', { class: 'mut', text: 'The tier list could not be loaded.' })); return; }
     const q = ($('#tierQ').value || '').toLowerCase(), mode = $('#tierMode').dataset.v;
-    $('#tierTitle').textContent = TL.title; $('#tierNote').textContent = TL.note + ' As of ' + TL.asOf + '.';
+    $('#tierTitle').textContent = TL.title;
+    const upd = TL.updated ? new Date(TL.updated) : null;
+    $('#tierNote').replaceChildren(TL.note + ' ', el('b', { text: upd ? 'Updated ' + upd.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '.' : 'As of ' + TL.asOf + '.' }));
+    $('#tierLog').replaceChildren(...(TL.changes || []).slice(-6).reverse().map(([d, t]) => el('li', {}, el('span', { class: 'mono mut', text: d + ' ' }), t)));
+    $('#tierLogBox').hidden = !(TL.changes || []).length;
     const tcls = (t) => 'tb t' + (t[0] === '?' ? 'Q' : t[0]);
     const match = (row) => !q || row.join(' ').toLowerCase().includes(q);
     if (mode === 'creators') {
