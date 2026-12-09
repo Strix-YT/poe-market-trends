@@ -304,18 +304,34 @@ tr.hit td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .ptip .ft{color:#7f7f7f;font-size:12px}
 .ico{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:7px}
 td.nm .ico{margin-top:-2px}
+.gsw{margin-left:8px}.gsw a{padding:4px 10px;color:var(--fg2);text-decoration:none;font-size:12px}.gsw a[aria-current=true]{background:var(--accent);color:#0d0f12;font-weight:600}
+.tiers{max-width:1200px;margin:0 auto;padding:16px}
+.thead2{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}.thead2 h2{margin:0 0 4px;font-size:18px}
+.tctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tctl .inp{width:220px}
+.tier{display:grid;grid-template-columns:56px 1fr;gap:10px;margin-bottom:10px}
+.tb{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 6px;border-radius:4px;font-weight:700;font-family:var(--mono);color:#0d0f12}
+.tb.big{font-size:24px;border-radius:8px;align-self:stretch}
+.tS{background:#f0616d}.tA{background:#f5a04a}.tB{background:#e8d14a}.tC{background:#8fd16a}.tD{background:#6ab8d1}.tF{background:#8b93a1}.tQ{background:#5d6573;color:var(--fg)}
+.tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tcard .th{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.tcard .th .mut{font-size:12px}.tcard p{margin:6px 0 0;font-size:13px;color:var(--fg2);line-height:1.45}
+.tscroll{overflow-x:auto}.ttab{border-collapse:collapse;width:100%;font-size:13px}.ttab th,.ttab td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}.ttab th{color:var(--muted);font-weight:600}
+#tierSrc a{color:var(--accent2)}
+@media (max-width:640px){.tier{grid-template-columns:40px 1fr}.tb.big{font-size:18px}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8b04a" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
-    <span>EXILE MARKET</span><span class="chip" id="leagueChip">PoE 1</span>
+    <span>EXILE MARKET</span><span class="chip" id="leagueChip">PoE</span>
+    <span class="seg gsw" role="group" aria-label="Game"><a id="gP1" href="./">PoE 1</a><a id="gP2" href="poe2/">PoE 2</a></span>
   </div>
   <nav class="tabs" aria-label="Views">
     <a href="#market" data-view="market">Market</a>
     <a href="#tracker" data-view="tracker">Tracker <span class="badge" id="trkBadge" hidden></span></a>
     <a href="#builds" data-view="builds">Builds</a>
+    <a href="#tiers" data-view="tiers">Tier List</a>
   </nav>
   <div class="ticker" id="ticker"><span class="skel">Loading prices…</span></div>
   <div class="topR">
@@ -346,10 +362,10 @@ td.nm .ico{margin-top:-2px}
     <div id="uniqueBox" hidden>
       <label class="lab" for="sub">Unique item type</label>
       <select id="sub" class="inp"><option value="">Any type</option></select>
-      <label class="lab" for="links" style="margin-top:10px">Links</label>
+      <label class="lab" for="links" id="linksLab" style="margin-top:10px">Links</label>
       <select id="links" class="inp"><option value="">Any</option><option value="5">5-link</option><option value="6">6-link</option><option value="0">Unlinked</option></select>
     </div>
-    <div><span class="lab">Price (chaos)</span>
+    <div><span class="lab" id="priceLab">Price (chaos)</span>
       <div class="row2"><input id="pmin" class="inp" inputmode="decimal" placeholder="min" aria-label="Minimum price"><input id="pmax" class="inp" inputmode="decimal" placeholder="max" aria-label="Maximum price"></div>
     </div>
     <div><span class="lab">7-day signal</span>
@@ -378,7 +394,7 @@ td.nm .ico{margin-top:-2px}
     <div class="grid2">
       <section class="panel">
         <h3>Divine Orb · hourly</h3>
-        <p class="cap">Chaos per Divine on Faustus, last 48 hours: line = volume-weighted price, band = low–high rate, bars = Divines traded</p>
+        <p class="cap" id="divCap">Chaos per Divine on Faustus, last 48 hours: line = volume-weighted price, band = low–high rate, bars = Divines traded</p>
         <div class="chart" id="divChart" style="min-height:200px"></div>
       </section>
       <section class="panel">
@@ -483,6 +499,20 @@ td.nm .ico{margin-top:-2px}
   </div>
 </div>
 
+<div class="tiers" id="viewTiers" hidden>
+  <div class="thead2">
+    <div><h2 id="tierTitle">Tier list</h2><div class="note" id="tierNote"></div></div>
+    <div class="tctl">
+      <div class="seg" id="tierMode" data-v="builds" role="group" aria-label="Show">
+        <button type="button" data-v="builds" aria-pressed="true">Builds</button><button type="button" data-v="asc" aria-pressed="false">Ascendancies</button><button type="button" data-v="creators" aria-pressed="false">Creators</button>
+      </div>
+      <input id="tierQ" class="inp" type="search" placeholder="Filter: skill, class…" autocomplete="off" aria-label="Filter the tier list">
+    </div>
+  </div>
+  <div id="tierBody"><p class="mut">Loading…</p></div>
+  <p class="note" id="tierSrc"></p>
+</div>
+
 <footer>
   <div>Data: <a href="https://www.pathofexile.com/developer/docs/reference#currencyexchange">GGG currency exchange (Faustus)</a> for hourly trades, and <a href="https://poe.ninja">poe.ninja</a> for daily history, Uniques and Divination Cards. Refreshed hourly by a GitHub Actions job. Not affiliated with Grinding Gear Games or poe.ninja. Source: <a href="https://github.com/Strix-YT/poe-market-trends">github.com/Strix-YT/poe-market-trends</a> · <a href="simple/">Simple layout</a></div>
   <details>
@@ -501,6 +531,10 @@ const PAGE_BUILD = '__BUILD__';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const UP = '#3ecf8e', DN = '#f0616d', ACC = '#e8b04a';
+  // the same page serves PoE 1 at / and PoE 2 at /poe2/ (each reads its own data/ folder)
+  const POE2 = /\/poe2(\/|$)/.test(location.pathname);
+  const ROOT = POE2 ? location.pathname.replace(/poe2\/.*$/, '') : location.pathname.replace(/[^/]*$/, '');
+  const CU = POE2 ? 'ex' : 'c', CNAME = POE2 ? 'Exalted' : 'Chaos', CORB = POE2 ? 'Exalted Orb' : 'Chaos Orb', clow = CNAME.toLowerCase();
   const fmtC = (v) => v == null || isNaN(v) ? '—' : v >= 1000 ? d3.format(',.0f')(v) : v >= 100 ? d3.format(',.0f')(v) : v >= 1 ? d3.format(',.2~f')(v) : d3.format('.3~r')(v);
   const pct = (v) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format('.1f')(Math.abs(v)) + '%';
 
@@ -518,8 +552,8 @@ const PAGE_BUILD = '__BUILD__';
     return t.map((ts) => { const x = +new Date(ts); if (!pts.length) return divRate(); return pts.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)[1]; });
   }
   // items worth a Divine or more are shown in Divines, cheaper ones in chaos
-  const fmtP = (p) => isDiv(p) ? fmtD(p / divRate()) + ' div' : fmtC(p) + 'c';
-  const altP = (p) => isDiv(p) ? `≈ ${fmtC(p)}c` : (divRate() && p != null && p >= 1 ? `≈ ${d3.format('.2~r')(p / divRate())} div` : '');
+  const fmtP = (p) => isDiv(p) ? fmtD(p / divRate()) + ' div' : fmtC(p) + CU;
+  const altP = (p) => isDiv(p) ? `≈ ${fmtC(p)}${CU}` : (divRate() && p != null && p >= 1 ? `≈ ${d3.format('.2~r')(p / divRate())} div` : '');
   const cls = (v) => v == null ? 'dim' : v > 0 ? 'up' : v < 0 ? 'dn' : 'mut';
   // how many items changed hands: chaos volume / chaos price
   const fmtN = (n) => n == null || isNaN(n) ? '—' : n >= 1e3 ? d3.format('.3~s')(n).replace('G', 'B') : n >= 10 ? d3.format(',')(Math.round(n)) : d3.format('.2~r')(n);
@@ -534,7 +568,8 @@ const PAGE_BUILD = '__BUILD__';
     const name = i.un || i.n.replace(/ \(\dL\)/, '').replace(/ \[.*\]$/, '').replace(/ #\d+$/, '');
     const query = { status: { option: 'online' }, name };
     if (i.b) query.type = i.b;
-    if (i.l) query.filters = { socket_filters: { filters: { links: { min: i.l, max: i.l } } } };
+    if (i.l && !POE2) query.filters = { socket_filters: { filters: { links: { min: i.l, max: i.l } } } };
+    if (POE2) return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(M.league || 'Standard')}?q=${encodeURIComponent(JSON.stringify({ query }))}`;
     return `https://www.pathofexile.com/trade/search/${encodeURIComponent(M.league || 'Standard')}?q=${encodeURIComponent(JSON.stringify({ query }))}`;
   }
   const tradeLink = (i, label = 'Trade ↗') => { const u = tradeUrl(i); if (!u) return null;
@@ -565,7 +600,7 @@ const PAGE_BUILD = '__BUILD__';
 
   // ---------------------------------------------------------------- filters UI
   function buildFilters() {
-    $('#leagueChip').textContent = (M.league || 'League') + ' · PoE 1';
+    $('#leagueChip').textContent = (M.league || 'League') + (POE2 ? ' · PoE 2' : ' · PoE 1');
     const counts = d3.rollup(M.items, (v) => v.length, (d) => d.c);
     const cats = [...counts.keys()].sort((a, b) => (a.startsWith('Unique') - b.startsWith('Unique')) || a.localeCompare(b));
     if (!S.cats) S.cats = cats.slice();
@@ -632,7 +667,7 @@ const PAGE_BUILD = '__BUILD__';
     ['Mirror of Kalandra', 'Exalted Orb', 'Mageblood [4 Flasks]', 'Headhunter'].forEach((n) => { const i = byN.get(n); if (i) parts.push([n.replace(' of Kalandra', '').replace(' [4 Flasks]', '').toUpperCase(), i.p, v24(i)]); });
     const hi = M.items.filter((i) => i.conf === 'High' && i.src === 'fx' && i.c1 != null).sort((a, b) => Math.abs(b.c1) - Math.abs(a.c1))[0];
     // one line; if it doesn't fit, it scrolls slowly (pauses on hover) instead of wrapping and growing the top bar
-    const mk = () => parts.map(([n, p, c]) => el('span', {}, n + ' ', el('b', { text: n === 'DIVINE' ? fmtC(p) + 'c' : fmtP(p) }), ' ', el('span', { class: cls(c), text: c == null ? '' : (c >= 0 ? '▲' : '▼') + pct(Math.abs(c)).replace('+', '') })));
+    const mk = () => parts.map(([n, p, c]) => el('span', {}, n + ' ', el('b', { text: n === 'DIVINE' ? fmtC(p) + CU : fmtP(p) }), ' ', el('span', { class: cls(c), text: c == null ? '' : (c >= 0 ? '▲' : '▼') + pct(Math.abs(c)).replace('+', '') })));
     const t = $('#ticker'), inner = el('div', { class: 'tkin' }, ...mk()); t.classList.remove('run'); t.replaceChildren(inner);
     requestAnimationFrame(() => { if (inner.scrollWidth > t.clientWidth + 4) { const w = inner.scrollWidth; inner.append(...mk()); t.style.setProperty('--tkd', Math.max(20, w / 40) + 's'); t.classList.add('run'); } });
     if (hi) t.append(el('span', {}, '1H MOVER ', el('b', { text: hi.n }), ' ', el('span', { class: cls(hi.c1), text: pct(hi.c1) })));
@@ -651,7 +686,7 @@ const PAGE_BUILD = '__BUILD__';
     const mir = M.items.find((i) => i.n === 'Mirror of Kalandra');
     const k = (label, value, sub, subCls) => el('div', { class: 'kpi' }, el('div', { class: 'k', text: label }), el('div', { class: 'v', text: value }), el('div', { class: 's' + (subCls ? ' ' + subCls : ''), text: sub }));
     $('#kpis').replaceChildren(
-      k('Divine Orb', fmtC(cur) + 'c', `1h ${pct(d.c1)} · 24h ${pct(d.c24)} · in 7d: ${fmtC((d.ft || d.f)[6])}c by trend${d.fh ? `, ${fmtC(d.fh[6])}c like past leagues` : ''}`),
+      k('Divine Orb', fmtC(cur) + CU, `1h ${pct(d.c1)} · 24h ${pct(d.c24)} · in 7d: ${fmtC((d.ft || d.f)[6])}${CU} by trend${d.fh ? `, ${fmtC(d.fh[6])}${CU} like past leagues` : ''}`),
       k('Forecast gainers', d3.format(',')(gain), `of ${d3.format(',')(rows.length)} items in view`, 'up'),
       k('Forecast losers', d3.format(',')(lose), `of ${d3.format(',')(rows.length)} items in view`, 'dn'),
       mir ? k('Mirror of Kalandra', fmtP(mir.p), `${altP(mir.p)} · 7d trend ${pct(mir.ft)}`) : k('Items tracked', d3.format(',')(M.items.length), 'across all markets'));
@@ -727,7 +762,7 @@ const PAGE_BUILD = '__BUILD__';
     host.replaceChildren();
     if (!opts.zoomed) zoomable(host, opts.title || opts.aria || 'Hourly price', (h2, H2) => hourlyChart(h2, data, { ...opts, h: H2, zoomed: true }), opts.extra);
     const rt = opts.div ? hourRates(t) : null, cv = (x, k) => x == null ? null : rt ? (rt[k] ? x / rt[k] : null) : x;
-    const fmtY = rt ? fmtDv : fmtC, suf = rt ? ' div' : 'c';
+    const fmtY = rt ? fmtDv : fmtC, suf = rt ? ' div' : CU;
     const pts = t.map((ts, k) => ({ t: new Date(ts), p: cv(s[k], k), lo: lo ? cv(lo[k], k) : null, hi: hi ? cv(hi[k], k) : null, v: v && v[k] != null && s[k] ? v[k] / s[k] : null })).filter((d) => d.p != null);
     if (pts.length < 2) { host.append(el('div', { class: 'empty', text: 'Not enough hourly history yet.' })); return; }
     const W = Math.max(280, host.clientWidth), Hh = opts.h || 200, m = { t: 8, r: 10, b: 24, l: 10 };
@@ -800,7 +835,7 @@ const PAGE_BUILD = '__BUILD__';
   function drawDivine() {
     const host = $('#divChart'); const sr = seriesFor('Divine Orb');
     if (!sr) { host.replaceChildren(el('div', { class: 'empty', text: H ? 'Hourly history is still building.' : 'Loading…' })); return; }
-    hourlyChart(host, sr, { aria: 'Divine Orb hourly price in chaos, last 48 hours', title: 'Divine Orb · chaos per Divine, last 48 hours', unitName: 'Divines' });
+    hourlyChart(host, sr, { aria: 'Divine Orb hourly price in ' + clow + ', last 48 hours', title: 'Divine Orb · ' + clow + ' per Divine, last 48 hours', unitName: 'Divines' });
   }
 
 
@@ -825,12 +860,12 @@ const PAGE_BUILD = '__BUILD__';
     if (!series.some((x) => !x.current)) { host.replaceChildren(el('div', { class: 'cmp-bar' }, modeSeg(() => renderCompare(host, item))), el('div', { class: 'empty', style: 'padding:16px', text: 'No daily past-league prices for this item. It may be new this league, or never traded enough. Try Hourly.' })); return; }
     const draw = () => {
       const chartHost = el('div', { class: 'chart', style: 'min-height:220px' });
-      const segU = el('div', { class: 'seg', role: 'group', 'aria-label': 'Unit' }, ...[['c', 'Chaos'], ['d', 'Divine']].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': CMP.unit === v, onclick: () => { CMP.unit = v; draw(); } }, l)));
+      const segU = el('div', { class: 'seg', role: 'group', 'aria-label': 'Unit' }, ...[['c', CNAME], ['d', 'Divine']].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': CMP.unit === v, onclick: () => { CMP.unit = v; draw(); } }, l)));
       const segR = el('div', { class: 'seg', role: 'group', 'aria-label': 'Days shown' }, ...[[14, 'First 2 weeks'], [30, 'First month'], [120, 'Whole league']].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': CMP.range === v, onclick: () => { CMP.range = v; draw(); } }, l)));
       const legend = el('div', { class: 'cmp-legend' }, ...series.map((x) => el('button', { type: 'button', 'aria-pressed': !CMP.hidden.has(x.name), onclick: () => { CMP.hidden.has(x.name) ? CMP.hidden.delete(x.name) : CMP.hidden.add(x.name); draw(); } }, el('i', { style: `background:${x.col}` }), x.name)));
       const tbl = el('table', { class: 'cmp-tbl' }, el('thead', {}, el('tr', {}, ...['League', `Day ${today}`, `Day ${today + 7}`, 'Change', 'Peak', 'Low'].map((h) => el('th', { text: h })))));
       const val = (x, d) => { const v = x.c[d]; if (v == null) return null; if (CMP.unit === 'c') return v; const r = x.div[d]; return r ? v / r : null; };
-      const fmtU = (v) => v == null ? '—' : CMP.unit === 'c' ? fmtC(v) + 'c' : fmtD(v) + ' div';
+      const fmtU = (v) => v == null ? '—' : CMP.unit === 'c' ? fmtC(v) + CU : fmtD(v) + ' div';
       const tb = el('tbody');
       series.forEach((x) => {
         const a = val(x, today), b = x.current ? null : val(x, today + 7);
@@ -866,10 +901,10 @@ const PAGE_BUILD = '__BUILD__';
     if (sr) { const rates = hourRates(sr.t); series.unshift({ name: (M.league || 'Now') + ' (now)', col: ACC, current: true,
       pts: sr.t.map((ts, k) => ({ h: (Date.parse(ts) - t0) / 3600e3, c: sr.s[k], r: item.n === 'Divine Orb' ? null : rates[k] })) }); }
     if (!series.some((x) => !x.current)) { host.replaceChildren(bar(), el('div', { class: 'empty', style: 'padding:16px', text: 'No hourly past-league prices for this item. It may be new this league, or rarely traded on the exchange.' })); return; }
-    const segU = el('div', { class: 'seg', role: 'group', 'aria-label': 'Unit' }, ...[['c', 'Chaos'], ['d', 'Divine']].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': CMP.unit === v, onclick: () => { CMP.unit = v; redraw(); } }, l)));
+    const segU = el('div', { class: 'seg', role: 'group', 'aria-label': 'Unit' }, ...[['c', CNAME], ['d', 'Divine']].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': CMP.unit === v, onclick: () => { CMP.unit = v; redraw(); } }, l)));
     const isDivItem = item.n === 'Divine Orb';
     const val = (p) => p.c == null ? null : CMP.unit === 'c' || isDivItem ? p.c : p.r ? p.c / p.r : null;
-    const fmtU = (v) => v == null ? '—' : CMP.unit === 'c' || isDivItem ? fmtC(v) + 'c' : fmtDv(v) + ' div';
+    const fmtU = (v) => v == null ? '—' : CMP.unit === 'c' || isDivItem ? fmtC(v) + CU : fmtDv(v) + ' div';
     const shown = series.filter((x) => !CMP.hidden.has(x.name));
     const legend = el('div', { class: 'cmp-legend' }, ...series.map((x) => el('button', { type: 'button', 'aria-pressed': !CMP.hidden.has(x.name), onclick: () => { CMP.hidden.has(x.name) ? CMP.hidden.delete(x.name) : CMP.hidden.add(x.name); redraw(); } }, el('i', { style: `background:${x.col}` }), x.name)));
     const at = (x, h) => { let best = null; x.pts.forEach((q) => { const d = Math.abs(q.h - h); if (d <= 1.5 && val(q) != null && (!best || d < best[0])) best = [d, val(q)]; }); return best ? best[1] : null; };
@@ -1023,7 +1058,7 @@ const PAGE_BUILD = '__BUILD__';
       callNote(i),
       el('section', {}, el('h3', { style: 'margin:6px 0 2px;font-size:14px', text: 'Hourly · last 48h' }),
         el('p', { class: 'mut', style: 'font-size:12px;margin:0 0 8px', text: (sr && sr.src === 'fx' ? 'Faustus trades: line = volume-weighted price, band = low–high rate, bars = how many were traded each hour' : 'poe.ninja hourly snapshots') + (chartInDiv(i) ? '. Prices in Divines, at each hour\'s Divine rate.' : '. Prices in chaos.') }), hourHost),
-      el('section', {}, el('h3', { style: 'margin:6px 0 2px;font-size:14px', text: 'Daily · since league start + both 7-day predictions' + (chartInDiv(i) ? ' · in Divines' : ' · in chaos') }),
+      el('section', {}, el('h3', { style: 'margin:6px 0 2px;font-size:14px', text: 'Daily · since league start + both 7-day predictions' + (chartInDiv(i) ? ' · in Divines' : ' · in ' + clow) }),
         el('div', { class: 'legend' }, el('span', {}, el('i', { class: 'sw' }), 'Actual'), el('span', {}, el('i', { class: 'sw d' }), 'Current trend'), el('span', {}, el('i', { class: 'sw d', style: 'border-color:#7aa2f7' }), 'Like past leagues')), dayHost),
       el('section', {}, el('h3', { style: 'margin:6px 0 2px;font-size:14px', text: 'Compare with past leagues' }), cmpHost));
     $('#drawerHost').replaceChildren(el('div', { class: 'scrim', onclick: closeDrawer }), d);
@@ -1031,7 +1066,7 @@ const PAGE_BUILD = '__BUILD__';
     closeBtn.focus();
     CMP.unit = chartInDiv(i) ? 'd' : 'c';
     renderAbout(aboutHost, i);
-    requestAnimationFrame(() => { if (sr) hourlyChart(hourHost, sr, { aria: i.n + ' hourly price', title: i.n + ' · hourly, last 48 hours' + (chartInDiv(i) ? ' · in Divines' : ' · in chaos'), div: chartInDiv(i) }); else hourHost.append(el('div', { class: 'empty', text: H ? 'No hourly history for this item yet.' : 'Loading hourly data…' })); dailyChart(dayHost, i); renderCompare(cmpHost, i); });
+    requestAnimationFrame(() => { if (sr) hourlyChart(hourHost, sr, { aria: i.n + ' hourly price', title: i.n + ' · hourly, last 48 hours' + (chartInDiv(i) ? ' · in Divines' : ' · in ' + clow), div: chartInDiv(i) }); else hourHost.append(el('div', { class: 'empty', text: H ? 'No hourly history for this item yet.' : 'Loading hourly data…' })); dailyChart(dayHost, i); renderCompare(cmpHost, i); });
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#drawerHost').children.length) closeDrawer(); });
 
@@ -1045,8 +1080,8 @@ const PAGE_BUILD = '__BUILD__';
   const isTracked = (n) => T.items.some((x) => x.n === n);
   const track = (n, q = 0) => { if (!isTracked(n)) { T.items.push({ n, q, hi: '', lo: '' }); tsave(); } };
   const untrack = (n) => { T.items = T.items.filter((x) => x.n !== n); tsave(); };
-  const QUICK = ['Divine Orb', 'Chaos Orb', 'Mirror of Kalandra', 'Mirror Shard', 'Exalted Orb', "Hinekora's Lock", 'Orb of Annulment', 'Fracturing Orb', 'Orb of Alchemy', 'Vaal Orb'];
-  const view = () => location.hash === '#tracker' ? 'tracker' : location.hash === '#builds' ? 'builds' : 'market';
+  const QUICK = ['Divine Orb', CORB, 'Mirror of Kalandra', 'Mirror Shard', 'Exalted Orb', "Hinekora's Lock", 'Orb of Annulment', 'Fracturing Orb', 'Orb of Alchemy', 'Vaal Orb'];
+  const view = () => location.hash === '#tracker' ? 'tracker' : location.hash === '#tiers' ? 'tiers' : location.hash === '#builds' && !POE2 ? 'builds' : 'market';
 
   const pctTo = (a, b) => a && b ? (b / a - 1) * 100 : null;
   const callOf = (f7) => f7 == null ? 'New' : f7 > 10 ? 'Gain' : f7 < -10 ? 'Lose' : 'Hold';
@@ -1054,7 +1089,7 @@ const PAGE_BUILD = '__BUILD__';
   // Chaos and Divine are the units prices are quoted in, so they are not rows in market.json: build them here
   function synthetic(n) {
     const d = M.divine, r = divRate();
-    if (n === 'Chaos Orb') return { n, g: 'Exchange', c: 'Currency', p: 1, h: M.days.map(() => 1), f: M.fdays.map(() => 1), sp: null, sig: 'Hold', conf: 'High', tr: 'Base unit', unit: true };
+    if (n === CORB) return { n, g: 'Exchange', c: 'Currency', p: 1, h: M.days.map(() => 1), f: M.fdays.map(() => 1), sp: null, sig: 'Hold', conf: 'High', tr: 'Base unit', unit: true };
     if (n === 'Divine Orb' && r) { const f7 = pctTo(r, (d.f || [])[6]);
       return { n, g: 'Exchange', c: 'Currency', p: r, h: d.h, f: d.f, tp: d.ft || d.f, hpth: d.fh, sp: d.sp, c1: d.c1, c6: d.c6, c24: d.c24, d1: pctTo(lastNN(d.h, 1), r),
         ft: pctTo(r, (d.ft || d.f || [])[6]), fh: d.fh ? pctTo(r, d.fh[6]) : null, fhs: 'item', f7, sig: callOf(f7), conf: 'High', tr: 'In chaos', src: d.src }; }
@@ -1062,7 +1097,7 @@ const PAGE_BUILD = '__BUILD__';
   }
   const itemMap = () => M._map || (M._map = new Map(M.items.map((i) => [i.n, i])));
   const getItem = (n) => itemMap().get(n) || synthetic(n);
-  const allNames = () => ['Divine Orb', 'Chaos Orb', ...M.items.map((i) => i.n)];
+  const allNames = () => ['Divine Orb', CORB, ...M.items.map((i) => i.n)];
 
   // alert levels: "150" or "150c" = chaos, "2d" / "2 div" = Divines
   function parseP(s) { const m = String(s || '').trim().toLowerCase().match(/^([\d.,]+)\s*(d|div|divs|divine|divines|c|chaos)?$/); if (!m) return null;
@@ -1079,7 +1114,7 @@ const PAGE_BUILD = '__BUILD__';
   function tRows() { return T.items.map((x) => ({ x, i: getItem(x.n) })); }
   const tval = (r, k) => { const { x, i } = r; if (k === 'q') return x.q; if (k === 'n') return x.n; if (!i) return null; if (k === 'val') return x.q * i.p; return val(i, k); };
   const fmtWorthD = (d) => d == null || isNaN(d) ? '—' : (d >= 1000 ? d3.format(',.0f')(d) : d >= 10 ? d3.format(',.1f')(d) : d3.format(',.2f')(d)) + ' div';
-  const fmtWorthC = (c) => c == null || isNaN(c) ? '—' : d3.format(',.0f')(c) + 'c';
+  const fmtWorthC = (c) => c == null || isNaN(c) ? '—' : d3.format(',.0f')(c) + CU;
 
   // re-render after an edit without stealing the cursor: wait for focus to move, then put it back on the same field
   let trkTimer = null;
@@ -1129,9 +1164,9 @@ const PAGE_BUILD = '__BUILD__';
         inp.addEventListener('change', () => { x[key] = inp.value.trim(); tsave(); updateBadge(); trkLater(); }); return inp; };
       const hit = alertHit(x, i), sc = i.sig === 'Gain' ? 'up' : i.sig === 'Lose' ? 'dn' : 'mut';
       const tr = el('tr', { class: hit ? 'hit' : '' },
-        el('td', { class: 'nm' }, icon(x.n), el('button', { class: 'nmlink', type: 'button', title: 'Open details', text: x.n, onclick: () => openDrawer(i) }), el('small', { text: i.unit ? 'Prices are quoted in chaos' : x.n === 'Divine Orb' ? 'Moves shown in chaos' : i.c })),
+        el('td', { class: 'nm' }, icon(x.n), el('button', { class: 'nmlink', type: 'button', title: 'Open details', text: x.n, onclick: () => openDrawer(i) }), el('small', { text: i.unit ? 'Prices are quoted in ' + clow : x.n === 'Divine Orb' ? 'Moves shown in ' + clow : i.c })),
         el('td', {}, qIn),
-        el('td', { class: 'mono', title: altP(i.p), text: x.n === 'Divine Orb' ? fmtC(i.p) + 'c' : fmtP(i.p) }),
+        el('td', { class: 'mono', title: altP(i.p), text: x.n === 'Divine Orb' ? fmtC(i.p) + CU : fmtP(i.p) }),
         el('td', { class: 'mono ' + cls(i.c1), text: pct(i.c1) }),
         el('td', { style: 'text-align:center;padding:4px 12px' }, spark(i.sp)),
         el('td', { class: 'mono ' + cls(v24(i)), text: pct(v24(i)) }),
@@ -1197,7 +1232,7 @@ const PAGE_BUILD = '__BUILD__';
     AC.items = scored.slice(0, 10).map((x) => x[0]); AC.sel = AC.items.length ? 0 : -1;
     const hl = (n) => { const k = n.toLowerCase().indexOf(q); return [n.slice(0, k), el('mark', { text: n.slice(k, k + q.length) }), n.slice(k + q.length)]; };
     ul.replaceChildren(...(AC.items.length ? AC.items.map((n, k) => { const i = getItem(n);
-      const li = el('li', { role: 'option', id: 'ac' + k, 'aria-selected': k === AC.sel }, icon(n), el('b', {}, ...hl(n)), el('small', { text: isTracked(n) ? 'tracked' : i ? i.c : '' }), el('span', { text: i ? (n === 'Divine Orb' ? fmtC(i.p) + 'c' : fmtP(i.p)) : '' }));
+      const li = el('li', { role: 'option', id: 'ac' + k, 'aria-selected': k === AC.sel }, icon(n), el('b', {}, ...hl(n)), el('small', { text: isTracked(n) ? 'tracked' : i ? i.c : '' }), el('span', { text: i ? (n === 'Divine Orb' ? fmtC(i.p) + CU : fmtP(i.p)) : '' }));
       li.addEventListener('mousedown', (e) => { e.preventDefault(); acPick(n); }); return li; })
       : [el('li', { class: 'none', text: 'No priced item matches' })]));
     ul.hidden = false; $('#trkQ').setAttribute('aria-expanded', 'true');
@@ -1273,11 +1308,53 @@ const PAGE_BUILD = '__BUILD__';
     clearTimeout(clearArm); clearArm = null; b.textContent = 'Clear all'; T.items = []; tsave(); renderTracker(); renderTable(); updateBadge(); });
 
   function setView() {
-    const v = view(); $('#viewMarket').hidden = v !== 'market'; $('#viewTracker').hidden = v !== 'tracker'; $('#viewBuilds').hidden = v !== 'builds';
+    const v = view(); $('#viewMarket').hidden = v !== 'market'; $('#viewTracker').hidden = v !== 'tracker'; $('#viewBuilds').hidden = v !== 'builds'; $('#viewTiers').hidden = v !== 'tiers';
+    if (v === 'tiers') renderTiers();
     $$('.tabs a').forEach((a) => { if (a.dataset.view === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.title = (v === 'tracker' ? 'My tracker · ' : v === 'builds' ? 'Builds · ' : '') + 'Exile Market · PoE price terminal';
-    if (M) { if (v === 'tracker') renderTracker(); else if (v === 'builds') renderBuilds(); else { renderTable(); drawDivine(); } }
+    document.title = (v === 'tracker' ? 'My tracker · ' : v === 'builds' ? 'Builds · ' : v === 'tiers' ? 'Tier list · ' : '') + 'Exile Market · ' + (POE2 ? 'PoE 2' : 'PoE') + ' price terminal';
+    if (M) { if (v === 'tracker') renderTracker(); else if (v === 'builds') renderBuilds(); else if (v === 'market') { renderTable(); drawDivine(); } }
   }
+  // ---------------------------------------------------------------- PoE 1 / PoE 2 switch
+  (() => { const g1 = $('#gP1'), g2 = $('#gP2'); const keep = () => location.hash === '#builds' ? '' : location.hash;
+    g1.href = ROOT; g2.href = ROOT + 'poe2/'; (POE2 ? g2 : g1).setAttribute('aria-current', 'true');
+    [g1, g2].forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); location.href = a.getAttribute('href') + keep(); }));
+    if (POE2) { const b = $('.tabs a[data-view=builds]'); if (b) b.hidden = true; const cb = $('#unitSw [data-v=c]'); if (cb) { cb.textContent = CNAME; cb.title = 'Show every price and chart in Exalted Orbs'; }
+      const th = $('th[data-k=p]'); if (th) th.title = 'Exalted below 1 Divine, Divines above';
+      $('#priceLab').textContent = 'Price (exalted)'; $('#divCap').textContent = $('#divCap').textContent.replace('Chaos per Divine', 'Exalted per Divine');
+      $('#linksLab').hidden = true; $('#links').hidden = true; }
+  })();
+
+  // ---------------------------------------------------------------- tier list (static file, edited by hand: site/tierlist.json)
+  let TL;
+  async function renderTiers() {
+    const host = $('#tierBody');
+    if (TL === undefined) { try { TL = await fetch(ROOT + 'tierlist.json?t=' + (M ? M.generatedAt : Date.now()), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null); } catch (e) { TL = null; } }
+    if (!TL) { host.replaceChildren(el('p', { class: 'mut', text: 'The tier list could not be loaded.' })); return; }
+    const q = ($('#tierQ').value || '').toLowerCase(), mode = $('#tierMode').dataset.v;
+    $('#tierTitle').textContent = TL.title; $('#tierNote').textContent = TL.note + ' As of ' + TL.asOf + '.';
+    const tcls = (t) => 'tb t' + (t[0] === '?' ? 'Q' : t[0]);
+    const match = (row) => !q || row.join(' ').toLowerCase().includes(q);
+    if (mode === 'creators') {
+      const c = TL.creators;
+      host.replaceChildren(el('div', { class: 'tscroll' }, el('table', { class: 'ttab' },
+        el('thead', {}, el('tr', {}, ...c.cols.map((h) => el('th', { text: h })))),
+        el('tbody', {}, ...c.rows.filter(match).map((r) => el('tr', {}, el('td', { text: r[0] }), el('td', {}, el('span', { class: tcls(r[1]), text: r[1] })), ...r.slice(2).map((x) => el('td', { text: x }))))))));
+    } else {
+      const rows = (mode === 'asc' ? TL.ascendancies : TL.builds).filter(match);
+      const order = ['S', 'A', 'B', 'C', 'D', 'F', '?'];
+      const groups = order.map((t) => [t, rows.filter((r) => r[0][0] === t)]).filter(([, g]) => g.length);
+      host.replaceChildren(...groups.map(([t, g]) => el('section', { class: 'tier' },
+        el('div', { class: tcls(t) + ' big', text: t }),
+        el('div', { class: 'tlist' }, ...g.map((r) => el('div', { class: 'tcard' },
+          el('div', { class: 'th' }, el('b', { text: r[1] }), el('span', { class: 'mut', text: r[2] }), r[0].includes('*') ? el('span', { class: 'chip', text: 'unconfirmed' }) : null),
+          el('p', { text: r[3] })))))));
+      if (!groups.length) host.replaceChildren(el('p', { class: 'mut', text: 'Nothing matches that search.' }));
+    }
+    $('#tierSrc').replaceChildren(el('b', { text: 'Sources: ' }), ...TL.sources.flatMap(([t, u], k) => [k ? ' · ' : '', el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: t })]));
+  }
+  $('#tierQ').addEventListener('input', () => renderTiers());
+  $$('#tierMode button').forEach((b) => b.addEventListener('click', () => { $('#tierMode').dataset.v = b.dataset.v; $$('#tierMode button').forEach((x) => x.setAttribute('aria-pressed', x === b)); renderTiers(); }));
+
   window.addEventListener('hashchange', setView);
   setView();
 
@@ -1514,7 +1591,7 @@ const PAGE_BUILD = '__BUILD__';
     B.snap = { acct: B.acct, last: { c: ch.name, lv: ch.level, d: got.length && r ? Math.round(total / r * 100) / 100 : null, at: Date.now() } };
     const bm = B.marks.find((m) => m.acct.toLowerCase() === B.acct.toLowerCase());
     if (bm && (!bm.last || bm.last.c !== B.snap.last.c || bm.last.d !== B.snap.last.d || bm.last.lv !== B.snap.last.lv)) { bm.last = B.snap.last; bsave(); }
-    const ch7 = total ? (fut / rDiv7) / (total / r) * 100 - 100 : null, wv = (c, rate) => U === 'c' ? d3.format(',.0f')(c) + 'c' : fmtWorthD(c / rate);
+    const ch7 = total ? (fut / rDiv7) / (total / r) * 100 - 100 : null, wv = (c, rate) => U === 'c' ? d3.format(',.0f')(c) + CU : fmtWorthD(c / rate);
     // ---- equipment (paper doll)
     const swap = !!B.swap;
     const pick = (slot) => (bySlot[swap && slot === 'Weapon' ? 'Weapon2' : swap && slot === 'Offhand' ? 'Offhand2' : slot] || [])[0];
@@ -1883,7 +1960,7 @@ const PAGE_BUILD = '__BUILD__';
     if (st.length) query.stats = [{ type: 'and', filters: st }];
     return query;
   }
-  const pcCur = (a, c) => { const n = d3.format(',.4~f')(a); return c === 'divine' ? n + ' div' : c === 'chaos' ? n + 'c' : n + ' ' + c; };
+  const pcCur = (a, c) => { const n = d3.format(',.4~f')(a); return c === 'divine' ? n + ' div' : c === 'chaos' ? n + CU : n + ' ' + c; };
   const pcAgo = (t) => { const h = (Date.now() - Date.parse(t)) / 36e5; return !t || Number.isNaN(h) ? '' : h < 1 ? Math.max(1, Math.round(h * 60)) + 'm ago' : h < 48 ? Math.round(h) + 'h ago' : Math.round(h / 24) + 'd ago'; };
   async function openPriceCheck(src, league) {
     hideTip(); lastFocus = document.activeElement;
@@ -2010,7 +2087,7 @@ const PAGE_BUILD = '__BUILD__';
 
   // ---------------------------------------------------------------- chaos / divine switch
   function setUnit(v) { U = v; try { localStorage.setItem('em-unit', U); } catch (err) {} syncUnit(); if (!M) return; render(); if (drawerItem) openDrawer(drawerItem, true); }
-  function unitSeg() { return el('div', { class: 'seg', role: 'group', 'aria-label': 'Show prices in', style: 'margin-left:auto' }, ...[['div', 'Divine'], ['c', 'Chaos']].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': U === v, onclick: () => setUnit(v) }, l))); }
+  function unitSeg() { return el('div', { class: 'seg', role: 'group', 'aria-label': 'Show prices in', style: 'margin-left:auto' }, ...[['div', 'Divine'], ['c', CNAME]].map(([v, l]) => el('button', { type: 'button', 'aria-pressed': U === v, onclick: () => setUnit(v) }, l))); }
   function syncUnit() { $$('#unitSw button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === U)); }
   on('#unitSw button', 'click', (e) => setUnit(e.currentTarget.dataset.v));
   syncUnit();

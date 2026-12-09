@@ -58,6 +58,20 @@ jobs:
           PREV_LEAGUE_URL: https://strix-yt.github.io/poe-market-trends/data/league.json
           PREV_TRADE_STATS_URL: https://strix-yt.github.io/poe-market-trends/data/trade-stats.json
         run: python scripts/build.py site/data
+      - name: PoE 2 page (the same page; it reads poe2/data/)
+        run: mkdir -p site/poe2 && cp site/index.html site/poe2/index.html
+      - name: Fetch poe.ninja (PoE 2) and build forecasts
+        continue-on-error: true   # a PoE 2 outage must not stop the PoE 1 site from deploying
+        env:
+          GAME: poe2
+          LEAGUE: auto            # newest softcore league on poe.ninja (Standard until Conquerors of Wraeclast is indexed)
+          LEAGUE_START: "2026-12-11"
+          PRIORS_FILE: data/priors-poe2.json
+          POEDB_FILE: data/poedb-poe2.json
+          PREV_HOURLY_URL: https://strix-yt.github.io/poe-market-trends/poe2/data/hourly.json
+          PREV_LEAGUE_URL: https://strix-yt.github.io/poe-market-trends/poe2/data/league.json
+          PREV_TRADE_STATS_URL: https://strix-yt.github.io/poe-market-trends/poe2/data/trade-stats.json
+        run: python scripts/build.py site/poe2/data
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

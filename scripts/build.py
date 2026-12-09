@@ -1,4 +1,4 @@
-"""Fetch Path of Exile 1 prices from poe.ninja and build the site's data files.
+"""Fetch Path of Exile 1 (or, with GAME=poe2, Path of Exile 2) prices from poe.ninja and build the site's data files.
 
 Usage:
     python scripts/build.py [out_dir]                 # live fetch
@@ -31,7 +31,9 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 
-LEAGUE = os.environ.get("LEAGUE", "Covens")
+GAME = os.environ.get("GAME", "poe1")             # "poe1" or "poe2"
+POE2 = GAME == "poe2"
+LEAGUE = os.environ.get("LEAGUE", "Covens")        # "auto" (PoE 2): the newest softcore league poe.ninja indexes
 LEAGUE_START = os.environ.get("LEAGUE_START", "2026-11-14")   # first day of poe.ninja data for the league
 PRIORS_FILE = os.environ.get("PRIORS_FILE", "data/priors.json")    # built by scripts/history.py
 PREV_HOURLY_URL = os.environ.get("PREV_HOURLY_URL", "")
@@ -55,12 +57,28 @@ UNIQUE_TYPES = {
     "UniqueFlask": "Unique Flasks", "UniqueJewel": "Unique Jewels", "UniqueRelic": "Unique Relics",
     "UniqueTincture": "Unique Tinctures", "UniqueMap": "Unique Maps",
 }
-BASE = "https://poe.ninja/poe1/api/economy"
-FX = "https://web.poecdn.com/api/currency-exchange"
-CHAOS_ID = "Metadata/Items/Currency/CurrencyRerollRare"
+if POE2:
+    # poe.ninja PoE 2: exchange categories and unique item overviews (prices come in Divines with an Exalted rate)
+    EXCHANGE_TYPES = {
+        "Currency": "Currency", "Fragments": "Fragments", "Runes": "Runes", "Essences": "Essences",
+        "SoulCores": "Soul Cores", "Idols": "Idols", "UncutGems": "Uncut Gems", "LineageSupportGems": "Lineage Supports",
+        "Ritual": "Omens", "Expedition": "Expedition", "Delirium": "Liquid Emotions", "Breach": "Breach Catalysts",
+        "Abyss": "Abyssal Bones", "Verisium": "Verisium",
+    }
+    UNIQUE_TYPES = {
+        "UniqueWeapons": "Unique Weapons", "UniqueArmours": "Unique Armours", "UniqueAccessories": "Unique Accessories",
+        "UniqueFlasks": "Unique Flasks", "UniqueCharms": "Unique Charms", "UniqueJewels": "Unique Jewels",
+        "UniqueTablets": "Unique Tablets",
+    }
+BASE = f"https://poe.ninja/{GAME}/api/economy"
+FX = "https://web.poecdn.com/api/currency-exchange" + ("/poe2" if POE2 else "")
+CHAOS_ID = "Metadata/Items/Currency/CurrencyAddModToRare" if POE2 else "Metadata/Items/Currency/CurrencyRerollRare"   # the base unit
+BASE_NAME = "Exalted Orb" if POE2 else "Chaos Orb"
+BASE_LINE = "exalted" if POE2 else "chaos"
 DIVINE_ID = "Metadata/Items/Currency/CurrencyModValues"
 ART_NAMES = {}   # poe.ninja art file name -> item names (filled while fetching)
 REPOE_URLS = [   # community game-data export: metadata id -> item name
+    *(["https://repoe-fork.github.io/poe2/base_items.min.json", "https://repoe-fork.github.io/poe2/base_items.json"] if POE2 else []),
     "https://repoe-fork.github.io/base_items.min.json",
     "https://repoe-fork.github.io/base_items.json",
     "https://raw.githubusercontent.com/lvlvllvlvllvlvl/RePoE/master/RePoE/data/base_items.min.json",
@@ -88,9 +106,34 @@ def get(url, tries=3):
             time.sleep(3 * (i + 1))
 
 
+def resolve_league():
+    """LEAGUE=auto: the newest non-hardcore, non-Standard league poe.ninja lists for this game, else Standard."""
+    global LEAGUE
+    if LEAGUE != "auto":
+        return LEAGUE
+    try:
+        st = get(f"https://poe.ninja/{GAME}/api/data/index-state")
+        cand = [l["name"] for l in st.get("economyLeagues") or []
+                if not l.get("hardcore") and l["name"] != "Standard" and "(PL" not in l["name"]]
+        LEAGUE = cand[0] if cand else "Standard"
+    except Exception as e:
+        print(f"warn: league lookup failed ({e}); using Standard", file=sys.stderr)
+        LEAGUE = "Standard"
+    print(f"league: {LEAGUE}")
+    return LEAGUE
+
+
+def inv_spark(spark):
+    """Sparkline of X in Y -> sparkline of Y in X (cumulative % values)."""
+    return [None if v is None or v <= -100 else round((100 / (1 + v / 100)) - 100, 2) for v in spark]
+
+
 def fetch_all():
-    """Return raw records: dicts with group, cat, name, sub, links, price, volume, listings, spark."""
+    """Return raw records: dicts with group, cat, name, sub, links, price, volume, listings, spark.
+    price and volume are in the base unit (chaos in PoE 1, Exalted Orbs in PoE 2)."""
+    resolve_league()
     recs = []
+    unit = 1.0   # base units per poe.ninja primary unit (PoE 2 quotes in Divines)
     for t, label in EXCHANGE_TYPES.items():
         try:
             j = get(f"{BASE}/exchange/current/overview?" + urllib.parse.urlencode({"league": LEAGUE, "type": t}))
@@ -99,23 +142,33 @@ def fetch_all():
             if t == "Currency":
                 raise
             continue
-        names = {i["id"]: i["name"] for i in (j.get("items") or [])}
-        for i in j.get("items") or []:
+        if POE2 and t == "Currency":
+            unit = float(((j.get("core") or {}).get("rates") or {}).get("exalted") or 0) or 1.0
+        names = {i["id"]: i["name"] for i in ((j.get("core") or {}).get("items") or []) + (j.get("items") or [])}
+        for i in (j.get("items") or []) + ((j.get("core") or {}).get("items") or []):
             if i.get("image") and i.get("name"):
                 ICONS.setdefault(i["name"], i["image"])
             art = os.path.splitext(os.path.basename(i.get("image") or ""))[0]
             if art:
                 ART_NAMES.setdefault(art, set()).add(i["name"])
         for l in j.get("lines") or []:
-            if l["id"] == "chaos":
+            vol = (l.get("volumePrimaryValue") or 0) * unit
+            if POE2 and l["id"] == BASE_LINE and t == "Currency" and not any(r["name"] == "Divine Orb" for r in recs):
+                # the base unit's line is Exalted-in-Divines: turn it into the Divine Orb's price in Exalted
+                recs.append(dict(group="Exchange", cat=label, name="Divine Orb", sub="", links=0, price=unit,
+                                 volume=float(vol), listings=None, spark=inv_spark((l.get("sparkline") or {}).get("data") or [])))
                 continue
-            vol = l.get("volumePrimaryValue") or 0
+            if l["id"] == BASE_LINE or (POE2 and l["id"] == "divine"):
+                continue
             if l["id"] != "divine" and vol < MIN_VOLUME:
                 continue
             recs.append(dict(group="Exchange", cat=label, name=names.get(l["id"], l["id"]), sub="", links=0,
-                             price=float(l["primaryValue"]), volume=float(vol), listings=None,
+                             price=float(l["primaryValue"]) * unit, volume=float(vol), listings=None,
                              spark=(l.get("sparkline") or {}).get("data") or []))
         time.sleep(0.5)
+    if POE2 and not any(r["name"] == "Divine Orb" for r in recs):
+        recs.append(dict(group="Exchange", cat="Currency", name="Divine Orb", sub="", links=0, price=unit,
+                         volume=0.0, listings=None, spark=[]))
     for t, label in UNIQUE_TYPES.items():
         try:
             j = get(f"{BASE}/stash/current/item/overview?" + urllib.parse.urlencode({"league": LEAGUE, "type": t}))
@@ -123,6 +176,8 @@ def fetch_all():
             print(f"warn: {t}: {e}", file=sys.stderr)
             continue
         for l in j.get("lines") or []:
+            if POE2:
+                l["chaosValue"] = (l.get("primaryValue") or 0) * unit
             if (l.get("listingCount") or 0) < MIN_LISTINGS or (l.get("chaosValue") or 0) < MIN_UNIQUE_PRICE:
                 continue
             name = l["name"]
@@ -224,6 +279,8 @@ def load_meta_names():
 def fx_name(meta_id):
     if meta_id == DIVINE_ID:
         return "Divine Orb"
+    if meta_id == CHAOS_ID:
+        return BASE_NAME
     if meta_id in META_NAMES:
         return META_NAMES[meta_id]
     names = ART_NAMES.get(meta_id.rsplit("/", 1)[-1])
@@ -402,6 +459,11 @@ def build(recs, now):
         if dh[i] is None:
             nxt = next((dh[j] for j in range(i, 7) if dh[j] is not None), None)
             dh[i] = nxt
+    if POE2:
+        # PoE 2 sparklines are moves in Divines: rebuild each day's price in Exalted at that day's Divine rate
+        for r in recs:
+            if r is not div and dh[-1]:
+                r["hist"] = [None if v is None or dh[i] is None else v * dh[i] / dh[-1] for i, v in enumerate(r["hist"])]
     priors = load_priors()
     if priors and "categories" not in priors:      # older file format: ignore
         priors = None
@@ -478,6 +540,7 @@ def build(recs, now):
         })
     market = {
         "generatedAt": now.isoformat(timespec="seconds"), "build": os.environ.get("GITHUB_SHA", "")[:7], "league": LEAGUE,
+        "game": GAME, "unit": BASE_NAME, "leagueStart": LEAGUE_START,
         "days": days, "fdays": fdays,
         "divine": {"h": [r4(x) for x in dh], "f": [r4(x) for x in div_fc], "ft": [r4(x) for x in div_trend],
                    "fh": None if div_prior is None else [r4(x) for x in div_hist]},
@@ -615,7 +678,7 @@ def build_info(recs, market):
         pdb = {}
     mods = {r["name"]: r.get("mods") for r in recs if r.get("mods")}
     out = {}
-    for it in market["items"] + [{"n": "Divine Orb", "g": "Exchange"}, {"n": "Chaos Orb", "g": "Exchange"}]:
+    for it in market["items"] + [{"n": "Divine Orb", "g": "Exchange"}, {"n": BASE_NAME, "g": "Exchange"}]:
         n = it["n"]
         e = {}
         if it["g"] == "Uniques":
@@ -658,7 +721,7 @@ def build_info(recs, market):
 
 # ----------------------------------------------------------------------------- trade stat list (price check)
 
-TRADE_STATS_URL = "https://www.pathofexile.com/api/trade/data/stats"
+TRADE_STATS_URL = "https://www.pathofexile.com/api/trade2/data/stats" if POE2 else "https://www.pathofexile.com/api/trade/data/stats"
 TRADE_GROUPS = {"pseudo": "p", "explicit": "e", "implicit": "i", "fractured": "f", "crafted": "c", "enchant": "n", "scourge": "s", "crucible": "u"}
 
 
@@ -705,6 +768,8 @@ if __name__ == "__main__":
     prev = load_prev_hourly()
     if "nj" not in prev and "t" in prev:          # first-generation file: poe.ninja snapshots only
         prev = {"nj": prev}
+    if prev.get("league") and prev["league"] != LEAGUE:   # league changed (e.g. Standard -> launch league): start over
+        prev = {}
     nj = update_hourly(market, div, now, prev.get("nj") or {})
     if os.environ.get("SKIP_FAUSTUS"):
         fx = prev.get("fx") or {"t": [], "s": {}, "v": {}, "lo": {}, "hi": {}}
@@ -719,6 +784,8 @@ if __name__ == "__main__":
     if PREV_LEAGUE_URL:
         try:
             prev_league = get(PREV_LEAGUE_URL + f"?t={int(time.time())}", tries=2)
+            if prev_league.get("league") not in (None, LEAGUE):
+                prev_league = {}
         except Exception as e:
             print(f"note: no previous league file ({e}); starting from the last 7 days", file=sys.stderr)
     league = update_league(market, prev_league)
@@ -732,7 +799,7 @@ if __name__ == "__main__":
         json.dump(build_info(recs, market), fh, ensure_ascii=False, separators=(",", ":"))
     if ICONS:   # skipped for offline fixture builds, so an old icons.json is not overwritten with nothing
         cdn = "https://web.poecdn.com"
-        names = {it["n"] for it in market["items"]} | {"Divine Orb", "Chaos Orb"}
+        names = {it["n"] for it in market["items"]} | {"Divine Orb", BASE_NAME}
         icons = {n: (u[len(cdn):] if u.startswith(cdn) else u) for n, u in ICONS.items() if n in names}
         card = "/image/Art/2DItems/Divination/InventoryIcon.png"   # every divination card has the same inventory icon
         for it in market["items"]:
@@ -752,7 +819,7 @@ if __name__ == "__main__":
         with open(f"{out_dir}/trade-stats.json", "w") as fh:
             json.dump(ts, fh, ensure_ascii=False, separators=(",", ":"))
     with open(f"{out_dir}/hourly.json", "w") as fh:
-        json.dump({"generatedAt": market["generatedAt"], "fxv": FX_VERSION, "nj": nj, "fx": fx}, fh, separators=(",", ":"))
+        json.dump({"generatedAt": market["generatedAt"], "league": LEAGUE, "fxv": FX_VERSION, "nj": nj, "fx": fx}, fh, separators=(",", ":"))
     c = Counter((it["g"], it["sig"]) for it in market["items"])
     print(f"{now:%Y-%m-%d %H:%M}Z {len(market['items'])} items {dict(c)}; divine {div['price']} -> "
           f"{market['divine']['f'][-1]}; hourly {market['hourly']}")

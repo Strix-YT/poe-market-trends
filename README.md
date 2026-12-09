@@ -1,6 +1,6 @@
 # PoE market trends
 
-A trading-terminal style market page for Path of Exile 1 (Covens league): Currency, Fragments, Essences, Fossils, Oils, Tattoos, Divination Cards and Unique items, with 1h / 6h / 24h moves, hourly charts and 7-day forecasts.
+A trading-terminal style market page for Path of Exile 1 (Covens league) and Path of Exile 2 (Conquerors of Wraeclast, from 11 Dec 2026): Currency, Fragments, Essences, Fossils, Oils, Tattoos, Divination Cards and Unique items, with 1h / 6h / 24h moves, hourly charts and 7-day forecasts.
 
 Hourly trades come from GGG's own [currency exchange API](https://www.pathofexile.com/developer/docs/reference#currencyexchange) (Faustus); daily history, Uniques and cards come from [poe.ninja](https://poe.ninja).
 
@@ -9,6 +9,8 @@ Hourly trades come from GGG's own [currency exchange API](https://www.pathofexil
 ## Pages
 
 - `/` — the trading-terminal layout: filter sidebar, 1h / 6h / 24h / 7-day movers, sortable table, Divine hourly chart, category heat map, and item details with hourly and daily charts. Unique items link to the official trade site.
+- `/poe2/` — the same page for **Path of Exile 2** (switch with the PoE 1 / PoE 2 buttons in the header). Prices are in Exalted Orbs below 1 Divine; categories include Runes, Soul Cores, Omens, Uncut Gems, Lineage Supports and PoE 2 uniques. The deploy copies `site/index.html` to `site/poe2/` and builds its data with `GAME=poe2 LEAGUE=auto`, which picks the newest softcore league poe.ninja lists (Standard until the launch league is indexed). Builds, past-league curves and priors are PoE 1 only.
+- `/#tiers` — **Tier List** tab: the PoE 2 1.0 build, ascendancy and creator tier lists, read from `site/tierlist.json` (edit that file by hand to update it).
 - `/simple/` — a simplified, phone-first layout with category tabs and item cards.
 - `/#tracker` — **Tracker** tab: pick currencies or items to follow (☆ on any market row, quick-add, or search), optionally enter how many you hold, and see net worth in Divines, the 24h change, a 7-day value chart with all three predictions, allocation, and price alerts (type `150` for chaos or `2d` for Divines). Saved in the browser's localStorage, with Export/Import to move it between devices. Import also takes a Wealthy Exile stash export (.csv): quantities are summed across tabs and replace the tracked amounts for those items.
 
@@ -31,6 +33,10 @@ Opening an item shows **what it is and does**. Currency-exchange items use text 
 - `.github/workflows/refresh.yml` runs every hour (and on demand from **Actions → Refresh prices and deploy → Run workflow**).
 - `scripts/build.py` pulls each category from poe.ninja, converts prices to Divine terms and fits a damped-momentum 7-day forecast. It also pulls the last 48 completed hours from the Faustus API (volume-weighted price, volume, low/high rate) and keeps a rolling hourly history by reading the previous `hourly.json` from the live site. Output: `site/data/market.json` and `site/data/hourly.json`.
 - The workflow publishes `site/` to GitHub Pages. No data is committed to the repo.
+
+## Data health check (every 6 hours)
+
+`.github/workflows/health.yml` runs `scripts/health.py` every 6 hours against the live site. It checks, for PoE 1 and PoE 2, that `market.json` is under 3 hours old, has a Divine price and enough items, and that the GGG exchange hours are recent, plus that `tierlist.json` loads. If something is wrong it starts **Refresh prices and deploy**, waits 20 minutes and checks again; if the problem stays it opens (or comments on) an issue labelled `data-health`, and closes it once the data is healthy. Run it locally with `python scripts/health.py [site_url]`.
 
 ## Learning from past leagues
 

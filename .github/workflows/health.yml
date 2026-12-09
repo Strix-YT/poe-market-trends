@@ -1,0 +1,60 @@
+name: Data health check (every 6 hours)
+
+# Checks the live site's PoE 1 and PoE 2 data. If prices are stale or broken it starts a refresh,
+# waits, and checks again; if the problem stays, it opens (or updates) an issue labelled "data-health".
+# When everything is healthy again, that issue is closed.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "29 */6 * * *"
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the live data
+        id: first
+        continue-on-error: true
+        run: python scripts/health.py
+      - name: Problem found → refresh now and check again in 20 minutes
+        id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          gh workflow run refresh.yml --repo "$REPO" --ref main
+          sleep 1200
+          python scripts/health.py
+      - name: Still broken → open or update the data-health issue
+        if: steps.first.outcome == 'failure' && steps.second.outcome == 'failure'
+        run: |
+          gh label create data-health --repo "$REPO" --color d93f0b --description "Automatic data health check" 2>/dev/null || true
+          num=$(gh issue list --repo "$REPO" --label data-health --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --repo "$REPO" --body-file health-report.md
+          else
+            gh issue create --repo "$REPO" --label data-health --title "Data health check failed" --body-file health-report.md
+          fi
+          exit 1
+      - name: Healthy → close any open data-health issue
+        if: steps.first.outcome == 'success' || steps.second.outcome == 'success'
+        run: |
+          for num in $(gh issue list --repo "$REPO" --label data-health --state open --json number --jq '.[].number'); do
+            gh issue close "$num" --repo "$REPO" --comment "Data is healthy again. $(date -u '+%Y-%m-%d %H:%M') UTC"
+          done
