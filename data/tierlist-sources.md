@@ -9,21 +9,21 @@ the task also appends creators it discovers (marked "found by task").
 - CrimsonCasts (with cArn_ and Angormus) — league starter tier list — done 2026-12-09 (58fU_Gn5UF4)
 - KingPinUwU — ascendancy tier list — done 2026-12-09 (K5E8k49G34Q)
 - P4wnyhof — tested starters — done 2026-12-09 (JyKH1gUvn3E)
-- Palsteron — build ideas (only chapter titles read so far: hEI-yFzo_ng)
-- Fubgun
+- Palsteron — build ideas (chapters only: hEI-yFzo_ng); Shadow trap starter plan — done 2026-12-10 (qxH1Yp_a9Vw, description and chapters)
+- Fubgun — Shadow league start plans — done 2026-12-10 (B0ZDPKvdfjo)
 - Mathil
 - Ziz (ziggyd)
-- GhazzyTV
+- GhazzyTV — builds he will play (no ranking) — done 2026-12-10 (nQH74wKQ8Xo, description)
 - DEADRABB1T
 - tytykiller
 - cArn_ (own channel)
 - Lolcohol
-- Pohx
+- Pohx — phys dagger Assassin starter (no ranking) — done 2026-12-10 (OPbBgJLh1Bk, description)
 - Goratha
 - Jungroan
 - Nova Gaming
 - UncleJay
-- The Divine Ledger
+- The Divine Ledger — top 10 after patch notes — done 2026-12-10 (XEQRVq0Iz4g, description and chapters)
 - GL1TCH3D
 - MisoxShiru
 - Jorgen
@@ -38,6 +38,13 @@ the task also appends creators it discovers (marked "found by task").
 - Zilax
 - Keyson
 - Phalanx
+- KaidGames2 (found by task; sponsored by a currency seller, weight low) — 1.0 tier list — done 2026-12-10 (FLxMWoKxpvA)
+- Motoheedy (found by task) — top 5 starters — done 2026-12-10 (RG1vGMt8YPA, description)
+- Talkative Tri (found by task) — podcast with P4wnyhof
+- Lexd (found by task)
+- SaVeQ (found by task) — league mechanic tier list
+- Entelechy (found by task) — SSFHC plans
+- Sleepy Cat — starters that survived
 
 ## Written tier lists and build sites
 - Maxroll — https://maxroll.gg/poe2

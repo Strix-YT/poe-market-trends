@@ -13,7 +13,7 @@
    "S",
    "Freezing / Fire / Concussive Traps",
    "Infiltrator",
-   "Freezing Trap 217% + 8 blasts at 44%, 250% more freeze buildup. Concussive Trap shatters frozen enemies for 1363%. Fire Trap is a Detonator. Expert Planning: 30% faster cooldowns, +1 use."
+   "Freezing Trap 217% + 8 blasts at 44%, 250% more freeze buildup. Concussive Trap shatters frozen enemies for 1363%. Expert Planning: 30% faster cooldowns, +1 use. Fubgun and Palsteron both start it, moving to Cluster Trap (Impale) at level 52."
   ],
   [
    "S",
@@ -76,16 +76,16 @@
    "Attack beasts gain more from flat damage; Silverfist loses crit. Lightning Spear movement penalty 70% → 50%."
   ],
   [
+   "A",
+   "Lightning Arrow",
+   "Deadeye",
+   "Attack speed 90% → 100% of base, and bow attacks were left alone while the meta was cut. KaidGames2, Motoheedy and P4wnyhof rate it high; CrimsonCasts still calls it the weakest of the three bow styles."
+  ],
+  [
    "B",
    "Explosive Concoction",
    "Pathfinder",
    "Effectiveness 70–185% → 100–408%; flask nodes 2–2.5×. Big buff from a low base."
-  ],
-  [
-   "B",
-   "Lightning Arrow",
-   "Deadeye",
-   "Attack speed 90% → 100% of base. Weak single target while levelling."
   ],
   [
    "B",
@@ -159,7 +159,7 @@
    "S",
    "Infiltrator",
    "Shadow",
-   "Expert Planning: 30% faster cooldowns, +1 use. Lord's Labyrinth heist: traps fire poison darts."
+   "Expert Planning: 30% faster cooldowns, +1 use. Dart Traps apply poison and maim; Maligaro's Workshop makes Impales spectral. Fubgun's and Palsteron's order: Expert Planning → Dart Traps → Maligaro."
   ],
   [
    "S",
@@ -318,7 +318,12 @@
    "This list",
    "CrimsonCasts et al.",
    "KingPinUwU",
-   "P4wnyhof"
+   "P4wnyhof",
+   "Fubgun",
+   "Palsteron",
+   "KaidGames2",
+   "Motoheedy",
+   "The Divine Ledger"
   ],
   "rows": [
    [
@@ -326,13 +331,23 @@
     "S",
     "S (Shield Wall)",
     "C (ascendancy)",
-    "#1 pick"
+    "#1 pick",
+    "—",
+    "—",
+    "S (Shield Wall, Smith)",
+    "—",
+    "—"
    ],
    [
     "Infiltrator traps",
     "S",
     "S (Freezing Trap)",
     "S",
+    "—",
+    "Starting it: best day-one build",
+    "Starting it (Dart Traps first)",
+    "—",
+    "#4 (new classes)",
     "—"
    ],
    [
@@ -340,20 +355,35 @@
     "S",
     "A",
     "A (Tactician)",
-    "Recommended"
+    "Recommended",
+    "—",
+    "—",
+    "S",
+    "#2",
+    "—"
    ],
    [
     "Ice Shot Deadeye",
     "A",
     "S, corrected to low A",
     "S (Deadeye)",
-    "Nerfed, still strong"
+    "Nerfed, still strong",
+    "—",
+    "—",
+    "S",
+    "#3",
+    "#4"
    ],
    [
     "Amazon",
     "S",
     "—",
     "S",
+    "—",
+    "—",
+    "—",
+    "A (Lightning Spear)",
+    "#1 (Lightning Arrow)",
     "—"
    ],
    [
@@ -361,20 +391,35 @@
     "A",
     "A",
     "B (Pathfinder)",
-    "Needs a Detonator"
+    "Needs a Detonator",
+    "—",
+    "—",
+    "A+ (Gas Arrow)",
+    "—",
+    "—"
    ],
    [
     "Essence Drain + Contagion",
     "A",
     "A",
     "A (Lich)",
-    "For levelling"
+    "For levelling",
+    "—",
+    "—",
+    "S",
+    "#5",
+    "—"
    ],
    [
     "Explosive Concoction",
     "B",
     "B",
     "B (Pathfinder)",
+    "—",
+    "—",
+    "—",
+    "A",
+    "—",
     "—"
    ],
    [
@@ -382,14 +427,72 @@
     "D",
     "Do not play",
     "D",
-    "Avoid"
+    "Avoid",
+    "—",
+    "—",
+    "B",
+    "—",
+    "#2 (Kelari)"
    ],
    [
     "Twister / Supporting Fire",
     "F",
     "F",
     "—",
-    "Supporting Fire dead"
+    "Supporting Fire dead",
+    "—",
+    "—",
+    "B (Twister)",
+    "—",
+    "Nerfed (#6, #10)"
+   ],
+   [
+    "Lightning Arrow Deadeye",
+    "A",
+    "Weakest bow style",
+    "—",
+    "Recommended",
+    "—",
+    "—",
+    "S",
+    "#1 (on Amazon)",
+    "—"
+   ],
+   [
+    "Dagger Shadow (Eclipse / Impale)",
+    "B*",
+    "Likely high B or better",
+    "Assassin: unknown",
+    "—",
+    "Endgame switch",
+    "—",
+    "S (Eclipse)",
+    "—",
+    "—"
+   ],
+   [
+    "Cyclone / sword Duelist",
+    "B*",
+    "Not final (B–A)",
+    "Knight: maybe OP",
+    "—",
+    "—",
+    "—",
+    "A+",
+    "—",
+    "—"
+   ],
+   [
+    "Plant / Entangle Oracle",
+    "—",
+    "B (Entangle)",
+    "A (Oracle)",
+    "—",
+    "—",
+    "—",
+    "S",
+    "—",
+    "#5"
    ]
   ]
  },
@@ -417,13 +520,37 @@
   [
    "P4wnyhof: 8 starters vs the 1.0 notes",
    "https://www.youtube.com/watch?v=JyKH1gUvn3E"
+  ],
+  [
+   "Fubgun: Shadow is Broken, My League Start Plans for 1.0",
+   "https://www.youtube.com/watch?v=B0ZDPKvdfjo"
+  ],
+  [
+   "Palsteron: My PoE 2 Shadow Leaguestart Plans for 1.0",
+   "https://www.youtube.com/watch?v=qxH1Yp_a9Vw"
+  ],
+  [
+   "KaidGames2: PoE 2 1.0 Tier List (Best vs Worst)",
+   "https://www.youtube.com/watch?v=FLxMWoKxpvA"
+  ],
+  [
+   "Motoheedy: Top 5 league starters for PoE 2 1.0",
+   "https://www.youtube.com/watch?v=RG1vGMt8YPA"
+  ],
+  [
+   "The Divine Ledger: Top 10 after the patch notes",
+   "https://www.youtube.com/watch?v=XEQRVq0Iz4g"
   ]
  ],
- "updated": "2026-12-09T16:30:00Z",
+ "updated": "2026-12-10T03:22:20Z",
  "changes": [
   [
    "2026-12-09",
    "First version: patch notes, poe2db, CrimsonCasts et al., KingPinUwU, P4wnyhof."
+  ],
+  [
+   "2026-12-10",
+   "Lightning Arrow Deadeye B → A (KaidGames2, Motoheedy, P4wnyhof rate it higher). Added Fubgun, Palsteron, KaidGames2, Motoheedy and The Divine Ledger to the Creators view. Fubgun and Palsteron both start Infiltrator traps; Pohx starts a physical dagger Assassin; GhazzyTV plans minion builds. Written sources (Maxroll, Mobalytics) have no 1.0 list yet."
   ]
  ]
 }
