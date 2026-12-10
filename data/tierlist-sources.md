@@ -21,12 +21,12 @@ the task also appends creators it discovers (marked "found by task").
 - Pohx — phys dagger Assassin starter (no ranking) — done 2026-12-10 (OPbBgJLh1Bk, description)
 - Goratha
 - Jungroan
-- Nova Gaming
+- Nova Gaming — "Best PoE 2 1.0 Class for Busy Dads (all 10 classes, 26 ascendancies)", to read (tpc3kYLVTns)
 - UncleJay — "My 1.0 Leaguestart Tierlist" to read (4aIBWvPhZ9Q)
 - The Divine Ledger — top 10 after patch notes — done 2026-12-10 (XEQRVq0Iz4g, description and chapters)
-- GL1TCH3D
+- GL1TCH3D — "Top builds for 1.0 to carry day 1 Sekhemas", to read (gb7DOf_IPww)
 - MisoxShiru
-- Jorgen
+- Jorgen — "5 possible league starter build ideas, 1.0", to read (ZbY-MVyNlfg)
 - Spud the King
 - Mattjestic Life
 - Big Ducks
@@ -41,7 +41,7 @@ the task also appends creators it discovers (marked "found by task").
 - KaidGames2 (found by task; sponsored by a currency seller, weight low) — 1.0 tier list — done 2026-12-10 (FLxMWoKxpvA)
 - Motoheedy (found by task) — top 5 starters — done 2026-12-10 (RG1vGMt8YPA, description)
 - Talkative Tri (found by task) — podcast with P4wnyhof
-- Lexd (found by task)
+- Lexd (found by task) — "1.0 League Starters: Which One Fits You?", to read (GsnmXHmskI8)
 - SaVeQ (found by task) — league mechanic tier list; "Top 10 class in PoE2 launch 1.0" to read (S86qgUH0g9E)
 - Entelechy (found by task) — SSFHC plans
 - Sleepy Cat — starters that survived
@@ -52,6 +52,7 @@ the task also appends creators it discovers (marked "found by task").
 - Unknown channel (found by task 2026-12-10, via search) — "PoE 2 1.0 - Best League Starter After the Patch Notes", to read (Jdo9js8IasQ)
 - Unknown channel (found by task 2026-12-10, via search) — "Which Starter Build Levels Best in PoE 2 1.0?", to read (TqaVnjJ9czU)
 - Note (2026-12-10 run): the poebuilds.cc index credits wigOifAWc3s to Mattjestic Life, S86qgUH0g9E to UncleJay, 4aIBWvPhZ9Q to DropGrifter and o1tv3-ri7GA to The Divine Ledger; check the channel on the watch page before crediting these.
+- Note (2026-12-10 21:45 UTC run): Claude in Chrome was not available, so no videos were read; the queued videos above were found through the poebuilds.cc index and still need reading.
 
 ## Written tier lists and build sites
 - Maxroll — https://maxroll.gg/poe2
