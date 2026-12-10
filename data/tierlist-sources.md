@@ -49,6 +49,9 @@ the task also appends creators it discovers (marked "found by task").
 - Firkz Gaming (found by task) — "10 biggest winners in the patch notes" to read (o1tv3-ri7GA)
 - MisoxShiru — Eclipse Shade dagger ascendancies ranked, to read (xGQg-5jTZDA)
 - KallTorak (found by task) — top 5 starters by the data (L6A6m0K20Xc; posted before the 1.0 notes, skip unless updated)
+- Unknown channel (found by task 2026-12-10, via search) — "PoE 2 1.0 - Best League Starter After the Patch Notes", to read (Jdo9js8IasQ)
+- Unknown channel (found by task 2026-12-10, via search) — "Which Starter Build Levels Best in PoE 2 1.0?", to read (TqaVnjJ9czU)
+- Note (2026-12-10 run): the poebuilds.cc index credits wigOifAWc3s to Mattjestic Life, S86qgUH0g9E to UncleJay, 4aIBWvPhZ9Q to DropGrifter and o1tv3-ri7GA to The Divine Ledger; check the channel on the watch page before crediting these.
 
 ## Written tier lists and build sites
 - Maxroll — https://maxroll.gg/poe2
