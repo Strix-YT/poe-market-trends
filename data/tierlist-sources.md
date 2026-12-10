@@ -22,7 +22,7 @@ the task also appends creators it discovers (marked "found by task").
 - Goratha
 - Jungroan
 - Nova Gaming
-- UncleJay
+- UncleJay — "My 1.0 Leaguestart Tierlist" to read (4aIBWvPhZ9Q)
 - The Divine Ledger — top 10 after patch notes — done 2026-12-10 (XEQRVq0Iz4g, description and chapters)
 - GL1TCH3D
 - MisoxShiru
@@ -42,9 +42,13 @@ the task also appends creators it discovers (marked "found by task").
 - Motoheedy (found by task) — top 5 starters — done 2026-12-10 (RG1vGMt8YPA, description)
 - Talkative Tri (found by task) — podcast with P4wnyhof
 - Lexd (found by task)
-- SaVeQ (found by task) — league mechanic tier list
+- SaVeQ (found by task) — league mechanic tier list; "Top 10 class in PoE2 launch 1.0" to read (S86qgUH0g9E)
 - Entelechy (found by task) — SSFHC plans
 - Sleepy Cat — starters that survived
+- Carnarius (found by task) — minion league-start tier list to read (wigOifAWc3s)
+- Firkz Gaming (found by task) — "10 biggest winners in the patch notes" to read (o1tv3-ri7GA)
+- MisoxShiru — Eclipse Shade dagger ascendancies ranked, to read (xGQg-5jTZDA)
+- KallTorak (found by task) — top 5 starters by the data (L6A6m0K20Xc; posted before the 1.0 notes, skip unless updated)
 
 ## Written tier lists and build sites
 - Maxroll — https://maxroll.gg/poe2
