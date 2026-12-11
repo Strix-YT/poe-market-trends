@@ -57,6 +57,11 @@ the task also appends creators it discovers (marked "found by task").
 - Scorpius (found by task) — "14 Best POTENTIAL League Starter Builds for PoE 2 1.0", to read (0hqrLZGRTr8); his Mobalytics 1.0 guides name a Shadow Assassin as his league starter (no ranking)
 - FatbellyWW (found by task) — Pathfinder poison bow / dagger after the 1.0 buffs (lpdr5uBJF_A, likely no ranking)
 - Note (2026-12-11 00:40 UTC run): Claude in Chrome tools were not in this session again, so no videos were read. Maxroll, Mobalytics (tier list and starter builds still show 0.4/0.5) and poe-vault have no 1.0 ranking yet; the other 1.0 "tier list" pages found by search are currency-shop or boosting blogs and were skipped.
+- SlayerWins — "POE2 1.0 | 5 League Start Ideas for Chonk", to read (cqEzQIbxhG8, may have no ranking)
+- josiahyeet — "My GEMLING vs. 1.0 PATCH NOTES", to read (q6UKifd7das, likely no ranking)
+- Keyson — "PoE 2 1.0 Patch Notes Bloodbath" (oJcGA2P3QL8, likely no ranking)
+- Carnarius — two buffed build concepts for 1.0 (R80wZrfNJX0, no ranking)
+- Note (2026-12-11 03:40 UTC run): Claude in Chrome tools were not in this session again, so no videos were read. Maxroll, Mobalytics (tier list still 0.5) and poe-vault still have no 1.0 ranking; search turned up only shop/boosting blogs and news sites. The poebuilds.cc index credits GsnmXHmskI8 and L6A6m0K20Xc to The Divine Ledger (both posted before the 1.0 notes, so skip). The Ruetoo/Fubgun/Jungroan list (wB1RbKWaWYU) is still the top video to read.
 
 ## Written tier lists and build sites
 - Maxroll — https://maxroll.gg/poe2
